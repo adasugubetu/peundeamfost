@@ -1,0 +1,57 @@
+@startuml
+title Vizualizarea hărții unui prieten (UC17)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+  BackgroundColor #F4F8FC
+  BorderColor #3A6EA5
+}
+
+|Utilizator|
+start
+:Deschide pagina „Prieteni”;
+:Alege un prieten din listă;
+
+|Client web|
+:Trimite GET /api/utilizatori/{id}/harta (JWT);
+
+|Server (Flask + PostGIS)|
+if (JWT valid?) then (Nu)
+  :Răspunde 401 Unauthorized;
+  |Client web|
+  :Redirecționează la autentificare;
+  stop
+else (Da)
+endif
+
+|Server (Flask + PostGIS)|
+:Verifică relația în tabelul prietenii;
+if (Prietenie acceptată?) then (Da)
+  :Selectează călătoriile cu vizibilitate\n„prieteni” sau „public”;
+else (Nu)
+  :Selectează doar călătoriile „public”;
+  if (Există călătorii publice?) then (Nu)
+    :Răspunde 403 Forbidden;
+    |Client web|
+    :Afișează „Acces neautorizat”;
+    stop
+  else (Da)
+  endif
+endif
+
+|Server (Flask + PostGIS)|
+:Returnează locurile (ST_AsGeoJSON)\nși țările vizitate;
+
+|Client web|
+if (Lista de călătorii e goală?) then (Da)
+  :Afișează „Utilizatorul nu a partajat nicio călătorie”;
+else (Nu)
+  fork
+    :Colorează țările vizitate;
+  fork again
+    :Desenează pin-urile și traseele;
+  end fork
+  :Afișează statisticile prietenului;
+endif
+stop
+@enduml

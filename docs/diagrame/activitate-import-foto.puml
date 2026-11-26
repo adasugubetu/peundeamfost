@@ -1,0 +1,67 @@
+@startuml
+title Import locuri din fotografii (UC4 + UC5)
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam activity {
+  BackgroundColor #F4F8FC
+  BorderColor #3A6EA5
+}
+
+|Utilizator|
+start
+:Deschide „Import din fotografii”;
+:Selectează una sau mai multe poze;
+
+|Client web|
+repeat :Citește EXIF cu exifr (GPS și dată);
+  if (Poza are coordonate GPS?) then (Da)
+    :Adaugă punctul în lista de previzualizare;
+  else (Nu)
+    :Marchează poza „fără coordonate”;
+  endif
+repeat while (Mai sunt poze?) is (Da) not (Nu)
+
+if (Există cel puțin un punct valid?) then (Nu)
+  :Afișează „Nicio fotografie nu are coordonate GPS”;
+  stop
+else (Da)
+  :Afișează punctele pe hartă (GraphicsLayer);
+endif
+
+|Utilizator|
+:Debifează punctele nedorite și confirmă;
+:Alege călătoria (existentă, nouă sau niciuna);
+
+|Client web|
+:Trimite POST /api/locatii/lot\n(coordonate, date, JWT);
+note right: Pozele nu se trimit,\ndoar coordonatele.
+
+|Server (Flask + PostGIS)|
+if (JWT valid?) then (Nu)
+  :Răspunde 401 Unauthorized;
+  |Client web|
+  :Redirecționează la autentificare;
+  stop
+else (Da)
+endif
+
+|Server (Flask + PostGIS)|
+repeat :Caută țara și județul care conțin punctul (ST_Contains);
+  if (Punctul e într-o țară?) then (Da)
+    :Inserează locul în tabelul locatii;
+  else (Nu, ex. pe mare)
+    :Adaugă punctul la lista de respinse;
+  endif
+repeat while (Mai sunt puncte?) is (Da) not (Nu)
+:Recalculează insignele utilizatorului;
+:Răspunde 201 cu locurile salvate, respinse și insignele noi;
+
+|Client web|
+:Afișează pin-urile noi și recolorează țările;
+if (Există insigne noi?) then (Da)
+  :Afișează notificarea cu insigna obținută;
+else (Nu)
+endif
+:Afișează rezumatul: salvate / sărite / respinse;
+stop
+@enduml

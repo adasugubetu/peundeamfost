@@ -1,0 +1,90 @@
+@startgantt
+title PeUndeAmFost – Planificarea task-urilor
+language ro
+printscale daily
+hide footbox
+Project starts 2026-11-24
+2026-12-22 to 2027-01-04 are colored in #E6E6E6
+-- M0 Definirea temei --
+[T1 Redactare temă, obiective, studiu de…] as [T1] starts 2026-11-24 and ends 2026-11-30
+[T1] is colored in #9EC5E8/#3A6EA5
+[T2 Diagrame PlantUML] as [T2] starts 2026-11-24 and ends 2026-11-30
+[T2] is colored in #B7E1B0/#3C8D3C
+[M0 Documentație inițială] happens 2026-11-30
+-- M1 Setup --
+[T3 Repository GitHub cu structura front…] as [T3] starts 2026-12-01 and ends 2026-12-02
+[T3] is colored in #B7E1B0/#3C8D3C
+[T4 Proiect Angular, instalare @arcgis/c…] as [T4] starts 2026-12-02 and ends 2026-12-07
+[T4] is colored in #B7E1B0/#3C8D3C
+[T5 Descărcare Natural Earth, export tar…] as [T5] starts 2026-12-01 and ends 2026-12-02
+[T5] is colored in #9EC5E8/#3A6EA5
+[T6 Export catalog din OpenStreetMap] as [T6] starts 2026-12-02 and ends 2026-12-04
+[T6] is colored in #9EC5E8/#3A6EA5
+[T7 Proiect Supabase, activare PostGIS,…] as [T7] starts 2026-12-04 and ends 2026-12-05
+[T7] is colored in #9EC5E8/#3A6EA5
+[T8 Script Python care încarcă cele trei…] as [T8] starts 2026-12-05 and ends 2026-12-06
+[T8] is colored in #9EC5E8/#3A6EA5
+[T9 Schelet Flask] as [T9] starts 2026-12-06 and ends 2026-12-07
+[T9] is colored in #9EC5E8/#3A6EA5
+[M1 Progres setup] happens 2026-12-07
+-- M2 Implementare --
+[T10 Endpoint-uri de înregistrare și aute…] as [T10] starts 2026-12-08 and ends 2026-12-10
+[T10] is colored in #9EC5E8/#3A6EA5
+[T11 Pagini de autentificare, HttpInterce…] as [T11] starts 2026-12-08 and ends 2026-12-10
+[T11] is colored in #B7E1B0/#3C8D3C
+[T12 Endpoint POST /api/locatii cu determ…] as [T12] starts 2026-12-10 and ends 2026-12-12
+[T12] is colored in #9EC5E8/#3A6EA5
+[T13 Straturile de țări și județe cu Uniq…] as [T13] starts 2026-12-10 and ends 2026-12-12
+[T13] is colored in #B7E1B0/#3C8D3C
+[T14 Adăugare loc prin click] as [T14] starts 2026-12-12 and ends 2026-12-14
+[T14] is colored in #B7E1B0/#3C8D3C
+[T15 Endpoint de geocodare] as [T15] starts 2026-12-13 and ends 2026-12-14
+[T15] is colored in #9EC5E8/#3A6EA5
+[T16 Căutare loc după nume în interfață,…] as [T16] starts 2026-12-14 and ends 2026-12-15
+[T16] is colored in #B7E1B0/#3C8D3C
+[T17 Pin-uri cu simboluri pe categorii, p…] as [T17] starts 2026-12-15 and ends 2026-12-17
+[T17] is colored in #B7E1B0/#3C8D3C
+[T18 Endpoint-uri CRUD pentru călătorii] as [T18] starts 2026-12-15 and ends 2026-12-17
+[T18] is colored in #9EC5E8/#3A6EA5
+[T19 Endpoint-uri pentru catalog] as [T19] starts 2026-12-17 and ends 2026-12-19
+[T19] is colored in #9EC5E8/#3A6EA5
+[T20 Pagini pentru călătorii] as [T20] starts 2026-12-17 and ends 2026-12-19
+[T20] is colored in #B7E1B0/#3C8D3C
+[T21 Calcul kilometri] as [T21] starts 2026-12-19 and ends 2026-12-21
+[T21] is colored in #9EC5E8/#3A6EA5
+[T22 Stratul catalog cu clustering, filtr…] as [T22] starts 2026-12-19 and ends 2026-12-21
+[T22] is colored in #B7E1B0/#3C8D3C
+[M2 Progres implementare] happens 2026-12-21
+-- M3 Integrare --
+[T23 Import foto] as [T23] starts 2027-01-05 and ends 2027-01-07
+[T23] is colored in #B7E1B0/#3C8D3C
+[T24 Endpoint POST /api/locatii/lot pentr…] as [T24] starts 2027-01-05 and ends 2027-01-06
+[T24] is colored in #9EC5E8/#3A6EA5
+[T25 TimeSlider peste locuri, cu timeInfo…] as [T25] starts 2027-01-07 and ends 2027-01-08
+[T25] is colored in #B7E1B0/#3C8D3C
+[T26 Glob 3D cu SceneView și comutare 2D…] as [T26] starts 2027-01-08 and ends 2027-01-09
+[T26] is colored in #B7E1B0/#3C8D3C
+[T27 Motorul de insigne] as [T27] starts 2027-01-06 and ends 2027-01-07
+[T27] is colored in #9EC5E8/#3A6EA5
+[T28 Endpoint /api/recomandari] as [T28] starts 2027-01-07 and ends 2027-01-08
+[T28] is colored in #9EC5E8/#3A6EA5
+[T29 Endpoint-uri pentru prietenii și ver…] as [T29] starts 2027-01-08 and ends 2027-01-09
+[T29] is colored in #9EC5E8/#3A6EA5
+[T30 Dashboard] as [T30] starts 2027-01-09 and ends 2027-01-10
+[T30] is colored in #B7E1B0/#3C8D3C
+[T31 Pagina de prieteni și vizualizarea h…] as [T31] starts 2027-01-10 and ends 2027-01-11
+[T31] is colored in #B7E1B0/#3C8D3C
+[T32 Endpoint-uri admin] as [T32] starts 2027-01-09 and ends 2027-01-11
+[T32] is colored in #9EC5E8/#3A6EA5
+[T33 Panou de administrare] as [T33] starts 2027-01-10 and ends 2027-01-11
+[T33] is colored in #B7E1B0/#3C8D3C
+[M3 Progres integrare] happens 2027-01-11
+-- M4 Prezentare finală --
+[T34 Testare cap-coadă, colecție Postman…] as [T34] starts 2027-01-12 and ends 2027-01-14
+[T34] is colored in #F5D28C/#B07D1A
+[T35 Date demonstrative] as [T35] starts 2027-01-12 and ends 2027-01-13
+[T35] is colored in #9EC5E8/#3A6EA5
+[T36 Documentație finală, prezentare și r…] as [T36] starts 2027-01-14 and ends 2027-01-18
+[T36] is colored in #F5D28C/#B07D1A
+[M4 Prezentare finală] happens 2027-01-18
+@endgantt

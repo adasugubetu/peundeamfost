@@ -1,0 +1,140 @@
+@startuml
+title PeUndeAmFost – Diagrama bazei de date (PostgreSQL + PostGIS)
+hide circle
+hide empty members
+skinparam linetype ortho
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #2E5C8A
+  HeaderBackgroundColor #DCE8F5
+  ArrowColor #5A7A9A
+}
+
+entity "utilizatori" as utilizatori {
+  * id : UUID <<PK>>
+  --
+  * email : VARCHAR <<UNIQUE>>
+  * parola_hash : VARCHAR
+  * nume_afisat : VARCHAR
+  * rol : ENUM(utilizator, admin)
+  * creat_la : TIMESTAMP
+}
+
+entity "calatorii" as calatorii {
+  * id : SERIAL <<PK>>
+  --
+  * utilizator_id : UUID <<FK>>
+  * titlu : VARCHAR
+  descriere : TEXT
+  data_inceput : DATE
+  data_sfarsit : DATE
+  * vizibilitate : ENUM(privat, prieteni, public)
+}
+
+entity "locatii" as locatii #EAF3EA {
+  * id : SERIAL <<PK>>
+  --
+  * utilizator_id : UUID <<FK>>
+  calatorie_id : INT <<FK>>
+  obiectiv_id : INT <<FK>>
+  * nume : VARCHAR
+  * categorie : VARCHAR
+  nota : TEXT
+  rating : SMALLINT (1–5)
+  * data_vizita : DATE
+  * sursa : ENUM(click, cautare, foto, catalog)
+  ordine : INT
+  * geom : GEOMETRY(Point, 4326)
+  * tara_id : INT <<FK>>
+  judet_id : INT <<FK>>
+}
+
+entity "obiective" as obiective #EAF3EA {
+  * id : SERIAL <<PK>>
+  --
+  * nume : VARCHAR
+  * categorie : VARCHAR
+  descriere : TEXT
+  osm_id : BIGINT
+  * geom : GEOMETRY(Point, 4326)
+  * tara_id : INT <<FK>>
+  judet_id : INT <<FK>>
+}
+
+entity "dorinte" as dorinte {
+  * utilizator_id : UUID <<PK, FK>>
+  * obiectiv_id : INT <<PK, FK>>
+  --
+  * creat_la : TIMESTAMP
+}
+
+entity "tari" as tari {
+  * id : SERIAL <<PK>>
+  --
+  * iso_a3 : CHAR(3) <<UNIQUE>>
+  * nume : VARCHAR
+  * continent : VARCHAR
+  * geom : GEOMETRY(MultiPolygon, 4326)
+}
+
+entity "judete" as judete {
+  * id : SERIAL <<PK>>
+  --
+  * cod : CHAR(2)
+  * nume : VARCHAR
+  * geom : GEOMETRY(MultiPolygon, 4326)
+}
+
+entity "insigne" as insigne {
+  * id : SERIAL <<PK>>
+  --
+  * cod : VARCHAR <<UNIQUE>>
+  * nume : VARCHAR
+  * tip_regula : ENUM
+  parametru : VARCHAR
+  * prag : NUMERIC
+}
+
+entity "insigne_utilizator" as iu {
+  * utilizator_id : UUID <<PK, FK>>
+  * insigna_id : INT <<PK, FK>>
+  --
+  * obtinuta_la : TIMESTAMP
+}
+
+entity "prietenii" as prietenii {
+  * id : SERIAL <<PK>>
+  --
+  * solicitant_id : UUID <<FK>>
+  * destinatar_id : UUID <<FK>>
+  * status : ENUM
+}
+
+entity "raportari" as raportari {
+  * id : SERIAL <<PK>>
+  --
+  * raportor_id : UUID <<FK>>
+  * calatorie_id : INT <<FK>>
+  * motiv : TEXT
+  * status : ENUM
+  rezolvata_de : UUID <<FK>>
+}
+
+utilizatori ||--o{ calatorii
+utilizatori ||--o{ locatii
+calatorii |o--o{ locatii
+obiective |o--o{ locatii
+utilizatori ||--o{ dorinte
+obiective ||--o{ dorinte
+tari ||--o{ locatii
+judete |o--o{ locatii
+tari ||--o{ obiective
+judete |o--o{ obiective
+utilizatori ||--o{ iu
+insigne ||--o{ iu
+utilizatori ||--o{ prietenii
+utilizatori ||--o{ raportari
+calatorii ||--o{ raportari
+@enduml

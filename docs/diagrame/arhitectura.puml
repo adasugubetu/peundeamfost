@@ -1,0 +1,70 @@
+@startuml
+title PeUndeAmFost – Arhitectura generală a aplicației
+left to right direction
+skinparam componentStyle rectangle
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam component {
+  BackgroundColor #F4F8FC
+  BorderColor #2E5C8A
+}
+skinparam package {
+  BorderColor #2E5C8A
+}
+skinparam ArrowColor #5A7A9A
+
+actor "Utilizator /\nAdministrator" as U
+
+package "Client web – Angular + ArcGIS Maps SDK for JavaScript" {
+  component "Modul hartă 2D\nMapView, pin-uri, catalog (cluster),\nțări/județe, LayerList, Sketch, TimeSlider" as HARTA
+  component "Modul glob 3D\nSceneView" as GLOB
+  component "Modul import foto\nexifr (GPS + dată)" as FOTO
+  component "Dashboard\nChart.js, insigne, recomandări" as DASH
+  component "Social și admin\nprieteni, catalog, heatmap" as SOC
+  component "Servicii HTTP\nHttpInterceptor (JWT), guard admin" as HTTP
+  file "tari.geojson\njudete.geojson" as GEOJSON
+}
+
+package "Backend – Python Flask (API REST)" {
+  component "auth\nbcrypt, PyJWT" as AUTH
+  component "locatii / calatorii\nCRUD + ST_Contains" as LOC
+  component "obiective\ncatalog, „Am fost”, dorințe" as OBI
+  component "statistici\nST_Length, ST_DWithin, insigne" as STAT
+  component "prieteni / raportari / admin" as ADM
+  component "geocodare\nproxy + cache" as GEO
+}
+
+database "Supabase\nPostgreSQL + PostGIS" as DB
+
+cloud "OpenStreetMap\n(hartă de fundal)" as OSM
+cloud "Nominatim\n(geocodare)" as NOM
+
+U --> HARTA
+U --> GLOB
+U --> FOTO
+U --> DASH
+U --> SOC
+
+HARTA --> GEOJSON
+HARTA --> OSM
+GLOB --> OSM
+
+HARTA --> HTTP
+FOTO --> HTTP
+DASH --> HTTP
+SOC --> HTTP
+
+HTTP --> AUTH : REST + JWT
+HTTP --> LOC
+HTTP --> OBI
+HTTP --> STAT
+HTTP --> ADM
+HTTP --> GEO
+
+AUTH --> DB
+LOC --> DB : SQL spațial
+OBI --> DB : SQL spațial
+STAT --> DB : SQL spațial
+ADM --> DB
+GEO --> NOM : HTTP
+@enduml

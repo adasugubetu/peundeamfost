@@ -1,0 +1,33 @@
+@startsalt
+title PeUndeAmFost – ecranul principal (mockup)
+{+
+  {/ <b>Hartă</b> | Glob 3D | Dashboard | Prieteni | Admin* | Profil }
+  {
+    {+
+      {/ <b>Locurile mele</b> | Călătorii | Catalog | Dorințe }
+      { "Caută un loc...        " | [Caută] }
+      { [X] Orașe | [X] Natură | [X] Muzee }
+      { [X] Monumente | [ ] Restaurante }
+      ==
+      { <&map-marker> <b>Castelul Peleș</b> | ★★★★★ }
+      { 12.08.2026 · Monument | . }
+      { <&map-marker> <b>Lacul Sfânta Ana</b> | ★★★★☆ }
+      { 03.07.2026 · Natură | . }
+      { <&map-marker> <b>Sibiu – centrul vechi</b> | ★★★★☆ }
+      { 02.07.2026 · Oraș | . }
+      ==
+      { [+ Adaugă loc] | [Import din poze] }
+    } | {+
+      { .                          HARTA (MapView)                          | {+ Straturi | [X] Pin-uri | [X] Catalog | [X] Țări | [ ] Județe } }
+      { . }
+      { .        (pin-uri pe categorii, clustere de obiective, țări colorate)        }
+      { . }
+      { {+ <b>Popup: Cetatea Rupea</b>
+  Monument · la 18 km de Sibiu
+  { [Am fost] | [Vreau să merg] } } }
+      { . }
+      { Time slider:  |<   ===========o==========   >|   iul. 2026 }
+    }
+  }
+}
+@endsalt

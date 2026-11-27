@@ -1,0 +1,106 @@
+@startuml activitate_import_poze
+title Import locuri din poze (UC7 + UC9)
+
+|Utilizator|
+start
+:Deschide „Import poze” și selectează pozele;
+
+|Client web (Angular)|
+repeat
+  :Citește EXIF cu exifr\n(GPS, DateTimeOriginal);
+  if (Poza are coordonate GPS?) then (Da)
+    :Adaugă (lat, lon, data) în lot\nși generează thumbnail local;
+  else (Nu)
+    :Marchează poza ca „ignorată”;
+  endif
+repeat while (Mai sunt poze?) is (Da) not (Nu)
+
+if (Lotul conține cel puțin un punct?) then (Da)
+  :POST /api/locatii/lot/previzualizare\n(doar coordonate și date, Bearer JWT);
+else (Nu)
+  :Afișează „Nicio poză nu are coordonate GPS”;
+  stop
+endif
+
+|Server (Flask + PostGIS)|
+if (JWT valid și cont activ?) then (Da)
+  :Identifică utilizatorul din token;
+else (Nu)
+  :Răspunde 401;
+  |Client web (Angular)|
+  :Păstrează lotul în memorie\nși deschide dialogul de autentificare;
+  |Utilizator|
+  :Introduce emailul și parola;
+  |Client web (Angular)|
+  :POST /api/auth/autentificare;
+  |Server (Flask + PostGIS)|
+  :Verifică parola (bcrypt) și emite JWT nou (8 h);
+  |Client web (Angular)|
+  :Retrimite cererea de previzualizare;
+  |Server (Flask + PostGIS)|
+  :Identifică utilizatorul din noul token;
+endif
+
+:Validează punctele și le exclude pe cele invalide;
+if (Rămâne cel puțin un punct valid?) then (Nu)
+  :Răspunde 400 cu punctele respinse;
+  |Client web (Angular)|
+  :Afișează eroarea de validare;
+  stop
+else (Da)
+  :Grupează punctele apropiate\n(ST_ClusterDBSCAN, ~200 m);
+endif
+
+repeat
+  :app.determina_tara_judet(geom)\n(ST_Contains) — UC9;
+  if (Punctul cade într-un județ sau o țară?) then (Da)
+    :Atribuie județul și țara;
+  else (Nu)
+    if (Există o țară la mai puțin de 20 km?) then (Da)
+      :Atribuie țara cea mai apropiată;
+    else (Nu)
+      :Marchează „în afara oricărei țări”\n(tara_id = NULL);
+    endif
+  endif
+repeat while (Mai sunt grupuri de puncte?) is (Da) not (Nu)
+:Returnează propunerile ca FeatureCollection\n(și punctele respinse);
+
+|Client web (Angular)|
+:Afișează propunerile pe hartă (strat temporar)\nși în tabel, plus pozele ignorate;
+
+|Utilizator|
+:Bifează propunerile dorite,\nediteză nume și categorie;
+if (A confirmat cel puțin o propunere?) then (Da)
+  :Apasă „Salvează selectate”;
+else (Nu)
+  :Anulează importul;
+  stop
+endif
+
+|Client web (Angular)|
+:POST /api/locatii/lot;
+
+|Server (Flask + PostGIS)|
+:Începe tranzacția;
+:INSERT în locatii (sursa = foto),\ntriggerul trg_locatii_tara_judet\ncompletează țara și județul — UC9;
+:Recalculează statisticile\nși verifică pragurile insignelor;
+if (A fost atins un prag nou?) then (Da)
+  :Inserează în insigne_utilizator;
+else (Nu)
+  :Nicio insignă nouă;
+endif
+:COMMIT și răspunde 201\n(locuri, țări noi, insigne_noi);
+
+|Client web (Angular)|
+fork
+  :applyEdits pe FeatureLayer-ul de pin-uri;
+fork again
+  :Actualizează colorarea țărilor și județelor;
+fork again
+  :Afișează notificare cu insignele noi;
+end fork
+
+|Utilizator|
+:Vede locurile importate pe hartă;
+stop
+@enduml

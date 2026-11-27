@@ -1,140 +1,155 @@
-@startuml
-title PeUndeAmFost – Diagrama bazei de date (PostgreSQL + PostGIS)
+@startuml bd_peundeamfost
 hide circle
-hide empty members
-skinparam linetype ortho
-skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam class {
-  BackgroundColor #FFFFFF
-  BorderColor #2E5C8A
-  HeaderBackgroundColor #DCE8F5
-  ArrowColor #5A7A9A
-}
+skinparam linetype polyline
 
 entity "utilizatori" as utilizatori {
-  * id : UUID <<PK>>
+  {field} * id : bigint <<PK>>
   --
-  * email : VARCHAR <<UNIQUE>>
-  * parola_hash : VARCHAR
-  * nume_afisat : VARCHAR
-  * rol : ENUM(utilizator, admin)
-  * creat_la : TIMESTAMP
-}
-
-entity "calatorii" as calatorii {
-  * id : SERIAL <<PK>>
-  --
-  * utilizator_id : UUID <<FK>>
-  * titlu : VARCHAR
-  descriere : TEXT
-  data_inceput : DATE
-  data_sfarsit : DATE
-  * vizibilitate : ENUM(privat, prieteni, public)
-}
-
-entity "locatii" as locatii #EAF3EA {
-  * id : SERIAL <<PK>>
-  --
-  * utilizator_id : UUID <<FK>>
-  calatorie_id : INT <<FK>>
-  obiectiv_id : INT <<FK>>
-  * nume : VARCHAR
-  * categorie : VARCHAR
-  nota : TEXT
-  rating : SMALLINT (1–5)
-  * data_vizita : DATE
-  * sursa : ENUM(click, cautare, foto, catalog)
-  ordine : INT
-  * geom : GEOMETRY(Point, 4326)
-  * tara_id : INT <<FK>>
-  judet_id : INT <<FK>>
-}
-
-entity "obiective" as obiective #EAF3EA {
-  * id : SERIAL <<PK>>
-  --
-  * nume : VARCHAR
-  * categorie : VARCHAR
-  descriere : TEXT
-  osm_id : BIGINT
-  * geom : GEOMETRY(Point, 4326)
-  * tara_id : INT <<FK>>
-  judet_id : INT <<FK>>
-}
-
-entity "dorinte" as dorinte {
-  * utilizator_id : UUID <<PK, FK>>
-  * obiectiv_id : INT <<PK, FK>>
-  --
-  * creat_la : TIMESTAMP
+  {field} * email : citext <<UQ>>
+  {field} * nume_afisat : varchar(50)
+  {field} * parola_hash : char(60)
+  {field} * rol : varchar(10)
+  {field} * vizibilitate_harta : varchar(10)
+  {field} * harta_ascunsa : boolean
+  {field} * blocat : boolean
+  {field} * versiune_token : integer
+  {field} * creat_la : timestamptz
 }
 
 entity "tari" as tari {
-  * id : SERIAL <<PK>>
+  {field} * id : smallint <<PK>>
   --
-  * iso_a3 : CHAR(3) <<UNIQUE>>
-  * nume : VARCHAR
-  * continent : VARCHAR
-  * geom : GEOMETRY(MultiPolygon, 4326)
+  {field} * cod_iso3 : char(3) <<UQ>>
+  {field} cod_iso2 : char(2) <<UQ>>
+  {field} * nume_en : varchar(100)
+  {field} * nume_ro : varchar(100)
+  {field} * continent : varchar(30)
+  {field} * geom : geometry(MultiPolygon,4326)
 }
 
 entity "judete" as judete {
-  * id : SERIAL <<PK>>
+  {field} * id : smallint <<PK>>
   --
-  * cod : CHAR(2)
-  * nume : VARCHAR
-  * geom : GEOMETRY(MultiPolygon, 4326)
+  {field} * cod_iso : varchar(5) <<UQ>>
+  {field} * nume : varchar(50) <<UQ>>
+  {field} * regiune : varchar(30)
+  {field} * geom : geometry(MultiPolygon,4326)
+}
+
+entity "obiective" as obiective {
+  {field} * id : bigint <<PK>>
+  --
+  {field} * sursa : varchar(6)
+  {field} osm_tip : char(1)
+  {field} osm_id : bigint
+  {field} * nume : varchar(150)
+  {field} * categorie : categorie_loc
+  {field} descriere : text
+  {field} * geom : geography(Point,4326)
+  {field} tara_id : smallint <<FK>>
+  {field} judet_id : smallint <<FK>>
+  {field} * activ : boolean
+  {field} creat_de : bigint <<FK>>
+  {field} * actualizat_la : timestamptz
+}
+
+entity "calatorii" as calatorii {
+  {field} * id : bigint <<PK>>
+  --
+  {field} * utilizator_id : bigint <<FK>>
+  {field} * titlu : varchar(100)
+  {field} descriere : text
+  {field} data_inceput : date
+  {field} data_sfarsit : date
+  {field} * creat_la : timestamptz
+}
+
+entity "locatii" as locatii {
+  {field} * id : bigint <<PK>>
+  --
+  {field} * utilizator_id : bigint <<FK>>
+  {field} calatorie_id : bigint <<FK>>
+  {field} obiectiv_id : bigint <<FK>>
+  {field} * nume : varchar(150)
+  {field} * categorie : categorie_loc
+  {field} nota : text
+  {field} rating : smallint
+  {field} data_vizita : date
+  {field} ordine : smallint
+  {field} * sursa : varchar(8)
+  {field} * geom : geography(Point,4326)
+  {field} tara_id : smallint <<FK>>
+  {field} judet_id : smallint <<FK>>
+  {field} * creat_la : timestamptz
+  {field} * actualizat_la : timestamptz
+}
+
+entity "dorinte" as dorinte {
+  {field} * utilizator_id : bigint <<PK, FK>>
+  {field} * obiectiv_id : bigint <<PK, FK>>
+  --
+  {field} * adaugat_la : timestamptz
 }
 
 entity "insigne" as insigne {
-  * id : SERIAL <<PK>>
+  {field} * id : smallint <<PK>>
   --
-  * cod : VARCHAR <<UNIQUE>>
-  * nume : VARCHAR
-  * tip_regula : ENUM
-  parametru : VARCHAR
-  * prag : NUMERIC
+  {field} * cod : varchar(30) <<UQ>>
+  {field} * nume : varchar(60)
+  {field} descriere : text
+  {field} * criteriu : varchar(20)
+  {field} * prag : integer
+  {field} parametru : varchar(30)
+  {field} pictograma : varchar(50)
+  {field} * activa : boolean
 }
 
-entity "insigne_utilizator" as iu {
-  * utilizator_id : UUID <<PK, FK>>
-  * insigna_id : INT <<PK, FK>>
+entity "insigne_utilizator" as insigne_utilizator {
+  {field} * utilizator_id : bigint <<PK, FK>>
+  {field} * insigna_id : smallint <<PK, FK>>
   --
-  * obtinuta_la : TIMESTAMP
+  {field} * obtinuta_la : timestamptz
 }
 
 entity "prietenii" as prietenii {
-  * id : SERIAL <<PK>>
+  {field} * id : bigint <<PK>>
   --
-  * solicitant_id : UUID <<FK>>
-  * destinatar_id : UUID <<FK>>
-  * status : ENUM
+  {field} * solicitant_id : bigint <<FK>>
+  {field} * destinatar_id : bigint <<FK>>
+  {field} * stare : varchar(12)
+  {field} * creat_la : timestamptz
+  {field} acceptat_la : timestamptz
 }
 
 entity "raportari" as raportari {
-  * id : SERIAL <<PK>>
+  {field} * id : bigint <<PK>>
   --
-  * raportor_id : UUID <<FK>>
-  * calatorie_id : INT <<FK>>
-  * motiv : TEXT
-  * status : ENUM
-  rezolvata_de : UUID <<FK>>
+  {field} raportor_id : bigint <<FK>>
+  {field} * raportat_id : bigint <<FK>>
+  {field} * motiv : varchar(20)
+  {field} detalii : text
+  {field} * stare : varchar(10)
+  {field} rezolvat_de : bigint <<FK>>
+  {field} rezolvat_la : timestamptz
+  {field} * creat_la : timestamptz
 }
 
 utilizatori ||--o{ calatorii
 utilizatori ||--o{ locatii
 calatorii |o--o{ locatii
 obiective |o--o{ locatii
+tari |o--o{ locatii
+judete |o--o{ locatii
+tari |o--o{ obiective
+judete |o--o{ obiective
+utilizatori |o--o{ obiective : creat_de
 utilizatori ||--o{ dorinte
 obiective ||--o{ dorinte
-tari ||--o{ locatii
-judete |o--o{ locatii
-tari ||--o{ obiective
-judete |o--o{ obiective
-utilizatori ||--o{ iu
-insigne ||--o{ iu
-utilizatori ||--o{ prietenii
-utilizatori ||--o{ raportari
-calatorii ||--o{ raportari
+utilizatori ||--o{ insigne_utilizator
+insigne ||--o{ insigne_utilizator
+utilizatori ||--o{ prietenii : solicitant
+utilizatori ||--o{ prietenii : destinatar
+utilizatori |o--o{ raportari : raportor
+utilizatori ||--o{ raportari : raportat
+utilizatori |o--o{ raportari : rezolvat_de
 @enduml

@@ -1,70 +1,53 @@
-@startuml
-title PeUndeAmFost – Arhitectura generală a aplicației
-left to right direction
+@startuml arhitectura_peundeamfost
 skinparam componentStyle rectangle
 skinparam shadowing false
-skinparam defaultFontName Arial
-skinparam component {
-  BackgroundColor #F4F8FC
-  BorderColor #2E5C8A
-}
-skinparam package {
-  BorderColor #2E5C8A
-}
-skinparam ArrowColor #5A7A9A
 
-actor "Utilizator /\nAdministrator" as U
+actor "Vizitator /\nUtilizator /\nAdministrator" as user
 
-package "Client web – Angular + ArcGIS Maps SDK for JavaScript" {
-  component "Modul hartă 2D\nMapView, pin-uri, catalog (cluster),\nțări/județe, LayerList, Sketch, TimeSlider" as HARTA
-  component "Modul glob 3D\nSceneView" as GLOB
-  component "Modul import foto\nexifr (GPS + dată)" as FOTO
-  component "Dashboard\nChart.js, insigne, recomandări" as DASH
-  component "Social și admin\nprieteni, catalog, heatmap" as SOC
-  component "Servicii HTTP\nHttpInterceptor (JWT), guard admin" as HTTP
-  file "tari.geojson\njudete.geojson" as GEOJSON
+package "Client web — Angular (SPA, rulează în browser)" {
+  component "Hartă 2D\n(arcgis-map: straturi,\nclustering, time slider)" as M2D
+  component "Glob 3D\n(arcgis-scene)" as M3D
+  component "Import foto\n(exifr, local)" as MIF
+  component "Dashboard\n& insigne" as MDB
+  component "Social / Admin\n(prieteni, raportări,\ncatalog, heatmap)" as MSA
+  component "ArcGIS Maps SDK 5.x\n(@arcgis/core +\n@arcgis/map-components)" as SDK
+  component "Servicii Angular\nApiService · AuthService\nHttpInterceptor (JWT)" as SVC
 }
 
-package "Backend – Python Flask (API REST)" {
-  component "auth\nbcrypt, PyJWT" as AUTH
-  component "locatii / calatorii\nCRUD + ST_Contains" as LOC
-  component "obiective\ncatalog, „Am fost”, dorințe" as OBI
-  component "statistici\nST_Length, ST_DWithin, insigne" as STAT
-  component "prieteni / raportari / admin" as ADM
-  component "geocodare\nproxy + cache" as GEO
+node "Backend — Python Flask (API REST)" {
+  component "Middleware securitate\nverificare JWT · rol ·\nblocat · versiune token" as MW
+  component "Blueprints\nauth · locatii · calatorii · obiective\nstatistici · insigne · recomandari · geocodare\nprieteni · harti · raportari · admin" as BP
+  component "Servicii de domeniu\npoate_vedea · insigne ·\nrecomandări · cache geocodare" as SRV
+  component "Acces date\npsycopg 3 · SQL parametrizat" as DAL
 }
 
-database "Supabase\nPostgreSQL + PostGIS" as DB
+database "Supabase — PostgreSQL + PostGIS\n(schema app, RLS activ)" as DB
 
-cloud "OpenStreetMap\n(hartă de fundal)" as OSM
-cloud "Nominatim\n(geocodare)" as NOM
+cloud "Servicii externe" {
+  component "Basemap\n(ArcGIS / OSM tiles)" as BM
+  component "Nominatim\n(geocodare OSM)" as NOM
+  component "Overpass API\n(export OSM)" as OVP
+}
 
-U --> HARTA
-U --> GLOB
-U --> FOTO
-U --> DASH
-U --> SOC
-
-HARTA --> GEOJSON
-HARTA --> OSM
-GLOB --> OSM
-
-HARTA --> HTTP
-FOTO --> HTTP
-DASH --> HTTP
-SOC --> HTTP
-
-HTTP --> AUTH : REST + JWT
-HTTP --> LOC
-HTTP --> OBI
-HTTP --> STAT
-HTTP --> ADM
-HTTP --> GEO
-
-AUTH --> DB
-LOC --> DB : SQL spațial
-OBI --> DB : SQL spațial
-STAT --> DB : SQL spațial
-ADM --> DB
-GEO --> NOM : HTTP
+user --> M2D
+user --> M3D
+user --> MDB
+user --> MSA
+MIF --> M2D : coordonate + dată\n(pozele rămân local)
+M2D --> SDK
+M3D --> SDK
+SDK --> BM : HTTPS · tile-uri
+M2D --> SVC
+M3D --> SVC
+MIF --> SVC
+MDB --> SVC
+MSA --> SVC
+SVC --> MW : HTTPS · JSON / GeoJSON\nAuthorization: Bearer JWT
+MW --> BP
+BP --> SRV
+BP --> DAL
+SRV --> DAL
+DAL --> DB : SQL peste TLS
+SRV --> NOM : HTTPS · JSON\n(max. 1 cerere/s, cache)
+OVP ..> DB : export GeoJSON\n(import inițial prin script, apoi din panoul admin)
 @enduml

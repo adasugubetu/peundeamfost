@@ -1,0 +1,23 @@
+@startuml uc_administrare
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Utilizator" as U
+actor "Administrator" as A
+A --|> U
+note right of U : moștenește toate cazurile\nde utilizare din Figura 4
+
+rectangle "PeUndeAmFost — administrare" {
+  usecase "UC22 Gestionează\ncatalogul" as UC22
+  usecase "UC23 Moderează\nraportările" as UC23
+  usecase "UC24 Gestionează\ninsigne și conturi" as UC24
+  usecase "UC25 Vizualizează\nheatmap global" as UC25
+  usecase "UC2 Vizualizează\nharta raportată" as UC2
+}
+
+A --> UC22
+A --> UC23
+A --> UC24
+A --> UC25
+UC23 ..> UC2 : <<include>>
+@enduml

@@ -1,33 +1,40 @@
 @startsalt
-title PeUndeAmFost – ecranul principal (mockup)
 {+
-  {/ <b>Hartă</b> | Glob 3D | Dashboard | Prieteni | Admin* | Profil }
+  {* PeUndeAmFost | Hartă | Călătorii | Catalog | Dashboard | Prieteni | Admin | Ada ▾ }
+  { "Caută loc sau adresă...          " | [Caută] | [Straturi] | [2D / 3D] | [+ Adaugă loc] | [Import poze] }
   {
     {+
-      {/ <b>Locurile mele</b> | Călătorii | Catalog | Dorințe }
-      { "Caută un loc...        " | [Caută] }
-      { [X] Orașe | [X] Natură | [X] Muzee }
-      { [X] Monumente | [ ] Restaurante }
-      ==
-      { <&map-marker> <b>Castelul Peleș</b> | ★★★★★ }
-      { 12.08.2026 · Monument | . }
-      { <&map-marker> <b>Lacul Sfânta Ana</b> | ★★★★☆ }
-      { 03.07.2026 · Natură | . }
-      { <&map-marker> <b>Sibiu – centrul vechi</b> | ★★★★☆ }
-      { 02.07.2026 · Oraș | . }
-      ==
-      { [+ Adaugă loc] | [Import din poze] }
+      {/ <b>Locuri | Călătorii | Catalog | Recomandări }
+      ..
+      { ^Categorie: toate^ | ^Sortare: dată^ | [X] doar zona vizibilă }
+      ..
+      {#
+        <b>Loc | <b>Țară / Județ | <b>Rating
+        Castelul Peleș | RO / Prahova | ★★★★★
+        Cetatea Sighișoara | RO / Mureș | ★★★★
+        Transfăgărășan | RO / Sibiu | ★★★★★
+        Lacul Bled | Slovenia | ★★★★
+      }
+      ..
+      { [Editează] | [Șterge] | [Mută în călătorie] }
     } | {+
-      { .                          HARTA (MapView)                          | {+ Straturi | [X] Pin-uri | [X] Catalog | [X] Țări | [ ] Județe } }
-      { . }
-      { .        (pin-uri pe categorii, clustere de obiective, țări colorate)        }
-      { . }
-      { {+ <b>Popup: Cetatea Rupea</b>
-  Monument · la 18 km de Sibiu
-  { [Am fost] | [Vreau să merg] } } }
-      { . }
-      { Time slider:  |<   ===========o==========   >|   iul. 2026 }
+      <b>HARTĂ (arcgis-map / arcgis-scene)
+      .
+      ▓▓ țări vizitate · ░░ județe vizitate (strat opțional)
+      ● pin-uri colorate pe categorie · ◎ 12  cluster catalog
+      .
+      {+
+        <b>Castelul Bran
+        castel · Brașov · 3,2 km de un loc vizitat
+        { [Am fost] | [Vreau să merg] | [Detalii] }
+      }
+      .
+      { [+] | [−] | [⌂] | [Legendă] }
+      © Esri · © OpenStreetMap contributors · geoBoundaries · Natural Earth
     }
+  }
+  {+
+    { <b>Transilvania 2026 | [◀] | [▶ Redă] | "====●===============" | 12.07 – 19.07 · 642 km }
   }
 }
 @endsalt

@@ -1,0 +1,64 @@
+@startuml uc_utilizator
+left to right direction
+skinparam packageStyle rectangle
+
+actor "Vizitator\n(neautentificat)" as V
+actor "Utilizator" as U
+actor "Nominatim\n(geocodare)" as N <<sistem>>
+
+rectangle "PeUndeAmFost" {
+  usecase "UC1 Înregistrare /\nautentificare" as UC1
+  usecase "UC2 Vizualizează\nhartă publică" as UC2
+  usecase "UC3 Explorează harta 2D\ncu straturi" as UC3
+  usecase "UC4 Adaugă loc" as UC4
+  usecase "UC5 Adaugă prin\nclick pe hartă" as UC5
+  usecase "UC6 Adaugă prin\ncăutare" as UC6
+  usecase "UC7 Importă locuri\ndin poze" as UC7
+  usecase "UC8 Editează /\nșterge loc" as UC8
+  usecase "UC9 Determină țara\nși județul" as UC9
+  usecase "UC10 Explorează\ncatalogul" as UC10
+  usecase "UC11 Bifează „Am fost”\n/ „Vreau să merg”" as UC11
+  usecase "UC12 Gestionează\ncălătorii" as UC12
+  usecase "UC13 Vizualizează\ntraseu și km" as UC13
+  usecase "UC14 Redă călătoria\nîn timp" as UC14
+  usecase "UC15 Vizualizează\nglobul 3D" as UC15
+  usecase "UC16 Consultă\ndashboard-ul" as UC16
+  usecase "UC17 Vizualizează\ninsignele" as UC17
+  usecase "UC18 Primește\nrecomandări" as UC18
+  usecase "UC19 Gestionează\nprieteni" as UC19
+  usecase "UC20 Setează\nvizibilitatea hărții" as UC20
+  usecase "UC21 Raportează\no hartă publică" as UC21
+}
+
+V --> UC1
+V --> UC2
+V --> UC10
+
+U --> UC2
+U --> UC3
+U --> UC4
+U --> UC8
+U --> UC10
+U --> UC11
+U --> UC12
+U --> UC13
+U --> UC14
+U --> UC15
+U --> UC16
+U --> UC17
+U --> UC18
+U --> UC19
+U --> UC20
+U --> UC21
+
+UC5 ..> UC4 : <<extend>>
+UC6 ..> UC4 : <<extend>>
+UC7 ..> UC4 : <<extend>>
+
+UC4 ..> UC9 : <<include>>
+UC8 ..> UC9 : <<include>>
+UC11 ..> UC9 : <<include>>
+
+UC5 --> N
+UC6 --> N
+@enduml

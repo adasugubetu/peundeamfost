@@ -1,0 +1,73 @@
+@startuml activitate_vizualizare_harta
+title Vizualizarea hărții altui utilizator (UC2)
+
+|Utilizator|
+start
+:Deschide linkul unei hărți\n(din „Hărți publice”, „Prieteni” sau URL);
+
+|Client web (Angular)|
+if (Există un token în sesiune?) then (Da)
+  :GET /api/harti/{utilizator_id}\ncu Authorization: Bearer JWT;
+else (Nu)
+  :GET /api/harti/{utilizator_id}\nfără token (vizitator);
+endif
+
+|Server (Flask + PostGIS)|
+if (Cererea conține token?) then (Da)
+  if (Token valid și cont activ?) then (Da)
+    :viewer = utilizatorul din token;
+  else (Nu)
+    :Răspunde 401;
+    |Client web (Angular)|
+    :Șterge tokenul și deschide autentificarea\n(cererea se reia după login);
+    stop
+  endif
+else (Nu)
+  :viewer = NULL (vizitator);
+endif
+
+|Server (Flask + PostGIS)|
+:Încarcă proprietarul hărții\nși evaluează poate_vedea(viewer, proprietar);
+if (viewer este proprietarul?) then (Da)
+  :Acces permis;
+elseif (viewer este admin și există\no raportare deschisă?) then (Da)
+  :Acces permis (moderare);
+elseif (Contul este blocat sau inexistent?) then (Da)
+  :Acces refuzat;
+elseif (Harta este publică și neascunsă?) then (Da)
+  :Acces permis;
+elseif (viewer este prieten acceptat\nși vizibilitatea nu e privată?) then (Da)
+  :Acces permis;
+else (Nu)
+  :Acces refuzat;
+endif
+
+if (Acces permis?) then (Nu)
+  :Răspunde 404\n(fără a dezvălui motivul);
+  |Client web (Angular)|
+  :Afișează „Harta nu există\nsau nu este disponibilă”;
+  stop
+else (Da)
+  :Interoghează locurile, călătoriile\n(LineString + km) și codurile\nțărilor și județelor vizitate;
+  :Răspunde 200\n(FeatureCollection + rezumat);
+endif
+
+|Client web (Angular)|
+if (Harta conține locuri?) then (Nu)
+  :Afișează „Această hartă nu are încă locuri”\n(harta lumii fără colorare);
+  stop
+else (Da)
+  fork
+    :Desenează pin-urile\n(FeatureLayer client-side, simbol pe categorie);
+  fork again
+    :Desenează traseele călătoriilor;
+  fork again
+    :Colorează țările și județele vizitate;
+  end fork
+  :Încadrează harta pe extinderea locurilor\n(view.goTo);
+endif
+
+|Utilizator|
+:Explorează harta\n(popup-uri, călătorii, time slider);
+stop
+@enduml

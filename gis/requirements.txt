@@ -1,0 +1,4 @@
+requests>=2.31
+pycountry>=24.6
+psycopg[binary]>=3.2
+python-dotenv>=1.0

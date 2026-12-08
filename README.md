@@ -47,4 +47,8 @@ docs/diagrame/   sursele PlantUML (.puml) și imaginile diagramelor
 
 ## Rulare locală
 
-Instrucțiunile de instalare și rulare vor fi adăugate în etapa M1 (setup).
+Cerințe: Python 3.12, Node.js 20+, un proiect Supabase (PostgreSQL ≥ 15).
+
+1. **Baza de date** — pașii din [`db/README.md`](db/README.md): `00_setup_supabase.sql`, `01_schema.sql`, apoi importul țărilor și județelor.
+2. **Backend** — pașii din [`backend/README.md`](backend/README.md); verificare: `http://localhost:5000/api/sanatate`.
+3. **Frontend** — pașii din [`frontend/README.md`](frontend/README.md).

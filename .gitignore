@@ -16,3 +16,9 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Date GIS brute (descărcate de gis/scripts/pregateste_fisiere.py)
+gis/surse/
+
+# Teste
+.pytest_cache/

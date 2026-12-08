@@ -1,0 +1,50 @@
+# Baza de date – PostgreSQL + PostGIS (Supabase)
+
+| Fișier | Task | Ce face |
+| --- | --- | --- |
+| `00_setup_supabase.sql` | T4 | verifică PostgreSQL ≥ 15, extensiile `postgis` și `citext`, schema `app` fără acces pentru `anon` / `authenticated` |
+| `01_schema.sql` | T5 | cele 11 tabele, ENUM `categorie_loc`, CHECK / UNIQUE / FK cu ON DELETE, indecși GiST, RLS activ fără politici |
+| `02_import_teritorii.sql` | T7 | din tabelele de import în `app.tari` / `app.judete` (ST_MakeValid, ST_Multi), verificarea celor 42 de județe |
+
+Toate scripturile sunt idempotente (se pot rula din nou).
+
+## 1. Proiectul Supabase (T4)
+
+1. [supabase.com/dashboard](https://supabase.com/dashboard) → **New project**, regiunea *Central EU (Frankfurt)*; notează parola bazei de date.
+2. **SQL Editor** → rulează `00_setup_supabase.sql`. Ultimul `select` arată versiunile PostgreSQL / PostGIS / citext.
+3. **Project Settings → Data API**: schema `app` **nu** se adaugă la *Exposed schemas*. Folosim Supabase doar ca PostgreSQL găzduit, fără Supabase Auth și fără Data API.
+4. **Connect** → *Connection string* → **Transaction pooler** → copiază URI-ul în `backend/.env` (`DATABASE_URL`).
+
+## 2. Schema (T5)
+
+SQL Editor → rulează `01_schema.sql`. Verificare:
+```sql
+select table_name from information_schema.tables where table_schema = 'app' order by 1;  -- 11 rânduri
+```
+
+## 3. Țări și județe (T6 + T7)
+
+Din rădăcina repo-ului, cu venv-ul backend-ului activ:
+```bash
+pip install -r gis/requirements.txt
+python gis/scripts/pregateste_fisiere.py    # opțional: fișierele sunt deja în gis/date/
+python gis/scripts/importa_teritorii.py     # ~1 min pe Supabase → „OK: 252 țări, 42 județe, 8 regiuni”
+```
+
+| Fișier (în `gis/date/`) | Sursă | Licență | Proprietăți |
+| --- | --- | --- | --- |
+| `tari.geojson` | Natural Earth Admin 0 – Countries 1:10m | domeniu public | `cod_iso3` (ISO_A3_EH, altfel ADM0_A3), `cod_iso2` (ISO_A2_EH), `nume_en`, `nume_ro` (ISO 3166 prin pycountry + corecturi), `continent` |
+| `judete_ro.geojson` | geoBoundaries ROU ADM1 (World Bank, 2017) | CC BY 4.0 | `cod_iso` (RO-CJ), `nume` cu diacritice, `regiune` (cele 8 regiuni de dezvoltare) |
+
+Entitățile Natural Earth cu același cod se unesc la import (Baikonur → Kazahstan, Clipperton → Franța etc.), deci rezultă 252 de țări din 258 de entități. Cele 14 teritorii fără cod ISO (Kosovo, Somaliland…) primesc codul ADM0_A3.
+
+**Alternativa cu ogr2ogr (GDAL)**, echivalentă cu pasul 1 din `importa_teritorii.py`:
+```bash
+ogr2ogr -f PostgreSQL PG:"$DATABASE_URL" gis/date/tari.geojson      -nln app.tari_import   -nlt PROMOTE_TO_MULTI -lco GEOMETRY_NAME=geom -overwrite
+ogr2ogr -f PostgreSQL PG:"$DATABASE_URL" gis/date/judete_ro.geojson -nln app.judete_import -nlt PROMOTE_TO_MULTI -lco GEOMETRY_NAME=geom -overwrite
+psql "$DATABASE_URL" -f db/02_import_teritorii.sql
+```
+
+## Urmează (M2)
+
+`app.determina_tara_judet` + triggerul `trg_locatii_tara_judet` (T14), importul catalogului Overpass (T15), vederile `v_tari_vizitate` / `v_judete_vizitate` (T20).

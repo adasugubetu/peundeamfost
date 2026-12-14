@@ -30,6 +30,18 @@ export interface Loc {
   lat: number;
 }
 
+// ce trimite formularul; tara si judetul le calculeaza BD din punct
+export interface LocNou {
+  nume: string;
+  categorie: Categorie;
+  lon: number;
+  lat: number;
+  nota: string | null;
+  rating: number | null;
+  data_vizita: string | null;
+  calatorie_id: number | null;
+}
+
 export interface Dorinta {
   id: number;
   nume: string;

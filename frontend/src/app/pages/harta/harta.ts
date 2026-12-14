@@ -27,6 +27,7 @@ import { StareEcran } from '../../stare-ecran';
 import { CULORI } from './culori';
 import { INALTIME_ASCUNS, StareFoaie } from './foaie';
 import { FoaieJos } from './foaie-jos';
+import { FormularLoc, PunctGeo } from './formular-loc';
 import { citesteStare, FelFundal, StareStraturi, StratComutabil } from './optiuni-straturi';
 import { PanouJurnal } from './panou-jurnal';
 import { PanouStraturi } from './panou-straturi';
@@ -34,6 +35,7 @@ import { PlayerCalatorie } from './player-calatorie';
 import {
   creeazaFundal,
   graficeDorinte,
+  graficeLocNou,
   graficeLocuri,
   graficeTraseu,
   inlocuiesteSursa,
@@ -42,6 +44,7 @@ import {
   stratDorinte,
   stratGranitaRomania,
   stratJudete,
+  stratLocNou,
   stratLocuri,
   stratTari,
   stratTraseu,
@@ -65,6 +68,7 @@ const DISTANTA_CARD = 110;
 const LATIME_CARD = 260;
 const DURATA_ZBOR_MS = 1100;
 const CHEIE_STRATURI = 'pua.straturi';
+const DURATA_MESAJ_MS = 5000;
 
 const LEGENDA: readonly { cheie: StratComutabil; text: string }[] = [
   { cheie: 'judete', text: 'Județ văzut' },
@@ -77,19 +81,18 @@ interface PozitieEcran {
   y: number;
 }
 
-interface PunctGeo {
-  lon: number;
-  lat: number;
-}
-
 const cubicInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
 @Component({
   selector: 'app-harta',
-  imports: [FoaieJos, Logo, Navigare, PanouJurnal, PanouStraturi, PlayerCalatorie],
+  imports: [FoaieJos, FormularLoc, Logo, Navigare, PanouJurnal, PanouStraturi, PlayerCalatorie],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './harta.html',
   styleUrl: './harta.scss',
+  host: {
+    '[class.alege-punct]': 'adaugare() && !punctNou()',
+    '(document:keydown.escape)': 'escape()',
+  },
 })
 export class Harta {
   protected readonly ecran = inject(StareEcran);
@@ -111,9 +114,18 @@ export class Harta {
   private readonly traseu = stratTraseu();
   private readonly dorinte = stratDorinte();
   private readonly locuri = stratLocuri();
+  private readonly locNou = stratLocNou();
 
   protected readonly harta = new ArcGISMap({
-    layers: [this.tari, this.judete, stratGranitaRomania(), this.traseu, this.dorinte, this.locuri],
+    layers: [
+      this.tari,
+      this.judete,
+      stratGranitaRomania(),
+      this.traseu,
+      this.dorinte,
+      this.locuri,
+      this.locNou,
+    ],
   });
   protected readonly fundal = new ColorBackground({ color: CULORI.mare });
   protected readonly proiectie = SpatialReference.WebMercator;
@@ -129,6 +141,12 @@ export class Harta {
   protected readonly inMiscare = signal(false);
   private cadru: number | null = null;
   protected readonly vedere = signal<'2d' | '3d'>('2d');
+
+  protected readonly adaugare = signal(false);
+  protected readonly punctNou = signal<PunctGeo | null>(null);
+  protected readonly mesaj = signal<string | null>(null);
+  private cronometruMesaj: ReturnType<typeof setTimeout> | null = null;
+  private readonly butonAdauga = viewChild<ElementRef<HTMLButtonElement>>('butonAdauga');
 
   protected readonly areCheie = environment.cheieArcgis.trim() !== '';
   protected readonly straturi = signal<StareStraturi>(
@@ -177,6 +195,10 @@ export class Harta {
     effect(() => void inlocuiesteSursa(this.locuri, graficeLocuri(this.jurnal.locuri())));
     effect(() => void inlocuiesteSursa(this.dorinte, graficeDorinte(this.jurnal.dorinte())));
     effect(() => {
+      this.locNou.removeAll();
+      this.locNou.addMany(graficeLocNou(this.punctNou()));
+    });
+    effect(() => {
       const id = this.calatorie()?.id;
       const opriri = this.opriri();
       void this.deseneazaTraseu(id, opriri);
@@ -184,6 +206,9 @@ export class Harta {
     inject(DestroyRef).onDestroy(() => {
       this.urmarire?.remove();
       this.opresteAlunecarea();
+      if (this.cronometruMesaj) {
+        clearTimeout(this.cronometruMesaj);
+      }
     });
   }
 
@@ -264,6 +289,16 @@ export class Harta {
     if (!harta) {
       return;
     }
+    if (this.adaugare()) {
+      const { longitude, latitude } = e.detail.mapPoint ?? {};
+      if (longitude != null && latitude != null) {
+        this.punctNou.set({ lon: longitude, lat: latitude });
+        if (this.ecran.esteTelefon() && this.stareFoaie() === 'ascuns') {
+          this.stareFoaie.set('jumatate');
+        }
+      }
+      return;
+    }
     const rezultat = await harta.hitTest(e.detail, { include: [this.locuri] });
     const atins = rezultat.results.find((r) => r.type === 'graphic');
     const id = atins && 'graphic' in atins ? atins.graphic.attributes?.['id'] : null;
@@ -317,6 +352,60 @@ export class Harta {
     if (cerere === this.traseuCerut) {
       this.traseu.removeAll();
       this.traseu.addMany(graficeTraseu(linii));
+    }
+  }
+
+  protected incepeAdaugare(): void {
+    this.inchideCard();
+    this.mesaj.set(null);
+    this.panouStraturi.set(false);
+    this.punctNou.set(null);
+    this.adaugare.set(true);
+    if (this.ecran.esteTelefon()) {
+      this.stareFoaie.set('ascuns');
+    }
+  }
+
+  protected opresteAdaugare(): void {
+    this.adaugare.set(false);
+    this.punctNou.set(null);
+    setTimeout(() => this.butonAdauga()?.nativeElement.focus());
+  }
+
+  protected folosesteCentrul(): void {
+    const centru = this.elementHarta()?.nativeElement.view?.center;
+    if (centru?.longitude != null && centru.latitude != null) {
+      this.punctNou.set({ lon: centru.longitude, lat: centru.latitude });
+    }
+  }
+
+  protected locSalvat(loc: Loc): void {
+    this.adaugare.set(false);
+    this.punctNou.set(null);
+    const locuri = this.jurnal.locuri();
+    const primul = (cod: keyof Loc) =>
+      loc[cod] !== null && locuri.filter((l) => l[cod] === loc[cod]).length === 1;
+    this.arataMesaj(
+      primul('judet_cod')
+        ? `Primul loc din ${loc.judet}: județul e acum colorat pe hartă.`
+        : primul('tara_cod')
+          ? `Primul loc din ${loc.tara}: țara e acum colorată pe hartă.`
+          : 'Locul a fost salvat.',
+    );
+    this.alege(loc);
+  }
+
+  private arataMesaj(text: string): void {
+    if (this.cronometruMesaj) {
+      clearTimeout(this.cronometruMesaj);
+    }
+    this.mesaj.set(text);
+    this.cronometruMesaj = setTimeout(() => this.mesaj.set(null), DURATA_MESAJ_MS);
+  }
+
+  protected escape(): void {
+    if (this.adaugare()) {
+      this.opresteAdaugare();
     }
   }
 

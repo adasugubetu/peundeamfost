@@ -21,3 +21,18 @@ export function formatInterval(inceput: string | null, sfarsit: string | null): 
 export function stele(rating: number | null): string {
   return rating ? '★'.repeat(rating) + '☆'.repeat(5 - rating) : '';
 }
+
+const grade = new Intl.NumberFormat('ro-RO', {
+  minimumFractionDigits: 4,
+  maximumFractionDigits: 4,
+});
+
+export function formatCoordonate(lon: number, lat: number): string {
+  return `${grade.format(Math.abs(lat))}° ${lat < 0 ? 'S' : 'N'}, ${grade.format(Math.abs(lon))}° ${lon < 0 ? 'V' : 'E'}`;
+}
+
+// data de azi in fusul local, in formatul din input[type=date]
+export function azi(): string {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+}

@@ -1,0 +1,152 @@
+@if (!punct()) {
+  <section class="alege" aria-labelledby="titlu-alege">
+    <span class="eticheta">Loc nou</span>
+    <h2 id="titlu-alege">Unde ai fost?</h2>
+    <p>Apasă pe hartă în punctul locului. Îl poți muta după aceea, cu încă o apăsare.</p>
+    <div class="butoane">
+      <button type="button" class="secundar" (click)="centru.emit()">
+        Folosește centrul hărții
+      </button>
+      <button type="button" class="text" (click)="anuleaza.emit()">Anulează</button>
+    </div>
+  </section>
+} @else {
+  <form [formGroup]="form" (ngSubmit)="trimite()" novalidate aria-labelledby="titlu-loc">
+    <header>
+      <span class="eticheta">Loc nou</span>
+      <h2 id="titlu-loc">Despre loc</h2>
+      <p class="punct">
+        <span class="coordonate">{{ coordonate() }}</span>
+        <span>Apasă din nou pe hartă ca să muți punctul.</span>
+      </p>
+    </header>
+
+    <div class="campuri">
+      <div class="camp">
+        <label for="loc-nume">Nume</label>
+        <input
+          #campNume
+          id="loc-nume"
+          type="text"
+          formControlName="nume"
+          autocomplete="off"
+          [attr.maxlength]="numeMax"
+          [attr.aria-invalid]="eroareCamp('nume') ? 'true' : null"
+          [attr.aria-describedby]="eroareCamp('nume') ? 'eroare-loc-nume' : null"
+        />
+        @if (eroareCamp('nume'); as m) {
+          <span class="eroare-camp" id="eroare-loc-nume">{{ m }}</span>
+        }
+      </div>
+
+      <div class="camp">
+        <label for="loc-categorie">Categorie</label>
+        <select
+          id="loc-categorie"
+          formControlName="categorie"
+          [attr.aria-invalid]="eroareCamp('categorie') ? 'true' : null"
+          [attr.aria-describedby]="eroareCamp('categorie') ? 'eroare-loc-categorie' : null"
+        >
+          <option value="" disabled>Alege categoria</option>
+          @for (c of categorii; track c.id) {
+            <option [value]="c.id">{{ c.eticheta }}</option>
+          }
+        </select>
+        @if (eroareCamp('categorie'); as m) {
+          <span class="eroare-camp" id="eroare-loc-categorie">{{ m }}</span>
+        }
+      </div>
+
+      <fieldset class="camp rating">
+        <legend>Cât ți-a plăcut</legend>
+        <div class="stele">
+          @for (n of stele; track n) {
+            <input
+              type="radio"
+              class="ascuns-vizual"
+              name="rating"
+              formControlName="rating"
+              [id]="'loc-rating-' + n"
+              [value]="n"
+            />
+            <label
+              [for]="'loc-rating-' + n"
+              [class.plin]="form.controls.rating.value >= n"
+              [attr.aria-label]="n + ' din 5'"
+              >{{ form.controls.rating.value >= n ? '★' : '☆' }}</label
+            >
+          }
+          @if (form.controls.rating.value) {
+            <button type="button" class="text sterge" (click)="stergeRating()">Fără notă</button>
+          }
+        </div>
+        @if (eroareCamp('rating'); as m) {
+          <span class="eroare-camp">{{ m }}</span>
+        }
+      </fieldset>
+
+      <div class="camp">
+        <label for="loc-data_vizita">Când ai fost</label>
+        <input
+          id="loc-data_vizita"
+          type="date"
+          formControlName="data_vizita"
+          [max]="azi"
+          [attr.aria-invalid]="eroareCamp('data_vizita') ? 'true' : null"
+          [attr.aria-describedby]="eroareCamp('data_vizita') ? 'eroare-loc-data' : null"
+        />
+        @if (eroareCamp('data_vizita'); as m) {
+          <span class="eroare-camp" id="eroare-loc-data">{{ m }}</span>
+        }
+      </div>
+
+      @if (calatorii().length) {
+        <div class="camp">
+          <label for="loc-calatorie_id">Călătorie</label>
+          <select
+            id="loc-calatorie_id"
+            formControlName="calatorie_id"
+            [attr.aria-invalid]="eroareCamp('calatorie_id') ? 'true' : null"
+          >
+            <option value="">Fără călătorie</option>
+            @for (c of calatorii(); track c.id) {
+              <option [value]="c.id">{{ c.titlu }}</option>
+            }
+          </select>
+          @if (eroareCamp('calatorie_id'); as m) {
+            <span class="eroare-camp">{{ m }}</span>
+          }
+        </div>
+      }
+
+      <div class="camp">
+        <label for="loc-nota">Notă</label>
+        <textarea
+          id="loc-nota"
+          formControlName="nota"
+          rows="3"
+          [attr.maxlength]="notaMax"
+          [attr.aria-invalid]="eroareCamp('nota') ? 'true' : null"
+          [attr.aria-describedby]="eroareCamp('nota') ? 'eroare-loc-nota' : 'ajutor-loc-nota'"
+        ></textarea>
+        @if (eroareCamp('nota'); as m) {
+          <span class="eroare-camp" id="eroare-loc-nota">{{ m }}</span>
+        } @else {
+          <span class="ajutor" id="ajutor-loc-nota">Ce vrei să-ți amintești de aici.</span>
+        }
+      </div>
+    </div>
+
+    <footer>
+      @if (eroare(); as m) {
+        <p class="eroare" role="alert">{{ m }}</p>
+      }
+      <div class="butoane">
+        <button type="submit" class="principal" [disabled]="seTrimite()">
+          {{ seTrimite() ? 'Se salvează…' : 'Salvează locul' }}
+        </button>
+        <button type="button" class="secundar" (click)="anuleaza.emit()">Anulează</button>
+      </div>
+    </footer>
+  </form>
+}

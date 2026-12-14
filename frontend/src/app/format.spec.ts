@@ -1,4 +1,4 @@
-import { formatInterval, stele } from './format';
+import { formatCoordonate, formatInterval, stele } from './format';
 
 describe('format', () => {
   it('scrie intervalul scurt cand e aceeasi luna', () => {
@@ -13,5 +13,10 @@ describe('format', () => {
   it('deseneaza ratingul din 5 stele', () => {
     expect(stele(4)).toBe('★★★★☆');
     expect(stele(null)).toBe('');
+  });
+
+  it('scrie coordonatele cu virgula si punctele cardinale', () => {
+    expect(formatCoordonate(25.58871, 45.64272)).toBe('45,6427° N, 25,5887° E');
+    expect(formatCoordonate(-70.5, -33.25)).toBe('33,2500° S, 70,5000° V');
   });
 });

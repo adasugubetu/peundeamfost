@@ -15,6 +15,7 @@ export const CULORI = {
   traseu: 'rgba(94, 85, 76, 0.85)',
   traseuContur: 'rgba(251, 248, 242, 0.4)',
   accent: '#B5532C',
+  halouNou: 'rgba(181, 83, 44, 0.18)',
   suprafata: '#FBF8F2',
   dorinta: '#8C5E14',
   dorintaUmplere: '#F3E2C2',

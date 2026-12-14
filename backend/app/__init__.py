@@ -7,6 +7,7 @@ from flask_cors import CORS
 from .config import Config
 from .db import init_db
 from .erori import init_erori
+from .extensii import limiter
 
 # (nume modul, prefix URL) — câte un Blueprint pe domeniu, conform Documentației §4.3
 BLUEPRINTS = [
@@ -39,6 +40,7 @@ def create_app(config: type[Config] | None = None) -> Flask:
          allow_headers=["Authorization", "Content-Type"])
 
     init_erori(app)
+    limiter.init_app(app)
     init_db(app)
 
     from importlib import import_module

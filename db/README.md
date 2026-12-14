@@ -5,6 +5,9 @@
 | `00_setup_supabase.sql` | T4 | verifică PostgreSQL ≥ 15, extensiile `postgis` și `citext`, schema `app` fără acces pentru `anon` / `authenticated` |
 | `01_schema.sql` | T5 | cele 11 tabele, ENUM `categorie_loc`, CHECK / UNIQUE / FK cu ON DELETE, indecși GiST, RLS activ fără politici |
 | `02_import_teritorii.sql` | T7 | din tabelele de import în `app.tari` / `app.judete` (ST_MakeValid, ST_Multi), verificarea celor 42 de județe |
+| `04_import_catalog.sql` | T15 | din tabelele de import în `app.obiective`: categorie după etichetele OSM, fără dubluri, upsert; rulat de `gis/scripts/importa_catalog.py` |
+| `05_calatorii_statistici.sql` | T18, T20 | `app.traseu_calatorie(id)` și vederile `v_calatorii_km`, `v_tari_vizitate`, `v_judete_vizitate` |
+| `03_tara_judet.sql` | T14 | funcția `app.determina_tara_judet` + triggerele care completează `tara_id` / `judet_id` pe `locatii` și `obiective` |
 
 Toate scripturile sunt idempotente (se pot rula din nou).
 
@@ -45,6 +48,39 @@ ogr2ogr -f PostgreSQL PG:"$DATABASE_URL" gis/date/judete_ro.geojson -nln app.jud
 psql "$DATABASE_URL" -f db/02_import_teritorii.sql
 ```
 
-## Urmează (M2)
+## 4. Țara și județul automat (T14)
 
-`app.determina_tara_judet` + triggerul `trg_locatii_tara_judet` (T14), importul catalogului Overpass (T15), vederile `v_tari_vizitate` / `v_judete_vizitate` (T20).
+SQL Editor → rulează `03_tara_judet.sql` (după importul teritoriilor). La final afișează un test: Cluj-Napoca → ROU / RO-CJ, Paris → FRA, un punct pe mare lângă Mamaia → ROU / RO-CT, Atlantic → nimic.
+
+- Punct-în-poligon cu `ST_Intersects` pe indexul GiST; la poligoane suprapuse câștigă cel mai mic (Vatican, nu Italia).
+- Dacă punctul nu cade în niciun poligon (plajă, țărm, insulă mică), se ia cel mai apropiat poligon la cel mult **25 km** (țară) / **10 km** (județ).
+- Județul se caută doar când țara e România.
+- Triggerele rulează la `INSERT` și la `UPDATE OF geom`, deci backend-ul nu trimite niciodată `tara_id` / `judet_id`.
+
+## 5. Trasee și statistici (T18, T20)
+
+SQL Editor → rulează `05_calatorii_statistici.sql`. Ultimul `select` trebuie să dea ~1928 km (București → Cluj → Paris).
+
+## 6. Catalogul de obiective (T15)
+
+După `03_tara_judet.sql` (triggerul pune țara și județul fiecărui obiectiv):
+```bash
+python gis/scripts/importa_catalog.py              # Overpass → România, ~1–3 min
+python gis/scripts/importa_catalog.py --din-cache  # refolosește gis/surse/catalog_osm_ro.tsv
+python gis/scripts/importa_catalog.py --doar-repere
+```
+
+| Sursă | Ce intră | Categorie |
+| --- | --- | --- |
+| OSM (Overpass, ODbL) | `place=city/town` | `oras` |
+| | `natural=peak` cu `ele` ≥ 1800 m | `varf` |
+| | `historic=castle/fort/citadel/fortress`, `castle_type` | `castel` |
+| | `tourism=museum` | `muzeu` |
+| | `amenity=place_of_worship` cu Wikidata, `historic=monastery/church` | `religios` |
+| | `natural=beach` | `plaja` |
+| | `natural=waterfall/cave_entrance`, `tourism=viewpoint`, `boundary=national_park`, `leisure=nature_reserve` cu Wikidata | `natura` |
+| | `historic=monument/ruins/archaeological_site/city_gate`, `memorial` cu Wikidata | `monument` |
+| | `tourism=attraction` (restul) | `altele` |
+| `gis/date/repere_internationale.csv` | 110 repere din afara României | din fișier |
+
+Toate trebuie să aibă `name` (se preferă `name:ro`). Același nume la ~500 m distanță e considerat dublură: rămâne varianta cu Wikidata, apoi poligonul. Reimportul actualizează numele, categoria și poziția, dar nu reactivează obiectivele dezactivate de admin.

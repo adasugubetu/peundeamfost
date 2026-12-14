@@ -23,3 +23,4 @@ class Config:
 class ConfigTest(Config):
     TESTING = True
     JWT_SECRET = "test-" + "x" * 40
+    RATELIMIT_ENABLED = False

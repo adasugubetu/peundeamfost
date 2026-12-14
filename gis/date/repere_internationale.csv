@@ -1,0 +1,111 @@
+nume,categorie,lon,lat
+Turnul Eiffel,monument,2.2945,48.8584
+Muzeul Luvru,muzeu,2.3376,48.8606
+Catedrala Notre-Dame din Paris,religios,2.3499,48.8530
+Arcul de Triumf,monument,2.2950,48.8738
+Mont-Saint-Michel,religios,-1.5115,48.6361
+Palatul Versailles,castel,2.1204,48.8049
+Castelul Chambord,castel,1.5170,47.6161
+Coliseumul,monument,12.4922,41.8902
+Bazilica Sfântul Petru,religios,12.4534,41.9029
+Fontana di Trevi,monument,12.4833,41.9009
+Turnul înclinat din Pisa,monument,10.3966,43.7230
+Domul din Florența,religios,11.2560,43.7731
+Piața San Marco,oras,12.3397,45.4341
+Pompei,monument,14.4848,40.7491
+Cinque Terre,natura,9.7101,44.1270
+Sagrada Família,religios,2.1744,41.4036
+Alhambra,castel,-3.5881,37.1761
+Muzeul Prado,muzeu,-3.6921,40.4138
+Park Güell,natura,2.1527,41.4145
+Turnul Belém,monument,-9.2160,38.6916
+Palatul Pena,castel,-9.3904,38.7876
+Big Ben,monument,-0.1246,51.5007
+Tower Bridge,monument,-0.0754,51.5055
+British Museum,muzeu,-0.1270,51.5194
+Stonehenge,monument,-1.8262,51.1789
+Castelul Edinburgh,castel,-3.2008,55.9486
+Giant's Causeway,natura,-6.5116,55.2408
+Cliffs of Moher,natura,-9.4309,52.9715
+Rijksmuseum,muzeu,4.8852,52.3600
+Atomium,monument,4.3416,50.8949
+Grand-Place din Bruxelles,oras,4.3524,50.8467
+Poarta Brandenburg,monument,13.3777,52.5163
+Castelul Neuschwanstein,castel,10.7498,47.5576
+Catedrala din Köln,religios,6.9583,50.9413
+Insula Muzeelor Berlin,muzeu,13.3986,52.5211
+Palatul Schönbrunn,castel,16.3122,48.1845
+Hallstatt,oras,13.6493,47.5622
+Matterhorn,varf,7.6586,45.9763
+Jungfraujoch,varf,7.9851,46.5475
+Podul Carol,monument,14.4114,50.0865
+Castelul Praga,castel,14.4005,50.0911
+Parlamentul Ungariei,monument,19.0457,47.5071
+Bastionul Pescarilor,monument,19.0348,47.5022
+Castelul Wawel,castel,19.9354,50.0540
+Mina de sare Wieliczka,muzeu,20.0538,49.9832
+Lacurile Plitvice,natura,15.5820,44.8654
+Orașul vechi Dubrovnik,oras,18.1094,42.6407
+Lacul Bled,natura,14.0938,46.3625
+Podul vechi din Mostar,monument,17.8150,43.3373
+Kotor,oras,18.7712,42.4247
+Mănăstirea Rila,religios,23.3404,42.1335
+Cetatea Belgrad (Kalemegdan),castel,20.4505,44.8233
+Acropola din Atena,monument,23.7257,37.9715
+Meteora,religios,21.6300,39.7217
+Santorini (Oia),oras,25.3753,36.4618
+Hagia Sophia,religios,28.9800,41.0086
+Moscheea Albastră,religios,28.9768,41.0054
+Capadocia (Göreme),natura,34.8292,38.6431
+Pamukkale,natura,29.1231,37.9137
+Efes,monument,27.3417,37.9397
+Piața Roșie,oras,37.6208,55.7539
+Ermitaj,muzeu,30.3146,59.9398
+Lavra Pecerska din Kiev,religios,30.5573,50.4344
+Orașul vechi Tallinn,oras,24.7453,59.4370
+Fiordul Geiranger,natura,7.2058,62.1010
+Preikestolen,natura,6.1883,58.9864
+Laguna Albastră,natura,-22.4495,63.8804
+Cascada Gullfoss,natura,-20.1199,64.3271
+Palatul Christiansborg,castel,12.5802,55.6761
+Statuia Libertății,monument,-74.0445,40.6892
+Times Square,oras,-73.9855,40.7580
+Central Park,natura,-73.9654,40.7829
+Golden Gate Bridge,monument,-122.4783,37.8199
+Marele Canion,natura,-112.1129,36.1069
+Parcul Național Yellowstone,natura,-110.5885,44.4280
+Cascada Niagara,natura,-79.0742,43.0799
+Muntele Rushmore,monument,-103.4591,43.8791
+Las Vegas Strip,oras,-115.1728,36.1147
+Banff (Lake Louise),natura,-116.1773,51.4254
+Chichén Itzá,monument,-88.5686,20.6843
+Teotihuacan,monument,-98.8438,19.6925
+Machu Picchu,monument,-72.5450,-13.1631
+Statuia lui Hristos Mântuitorul,religios,-43.2105,-22.9519
+Cascada Iguazú,natura,-54.4367,-25.6953
+Perito Moreno,natura,-73.0482,-50.4967
+Insula Paștelui (Ahu Tongariki),monument,-109.2769,-27.1258
+Piramidele din Giza,monument,31.1342,29.9792
+Templul Karnak,monument,32.6573,25.7188
+Petra,monument,35.4444,30.3285
+Zidul Plângerii,religios,35.2342,31.7767
+Burj Khalifa,monument,55.2744,25.1972
+Taj Mahal,monument,78.0421,27.1751
+Marele Zid Chinezesc (Badaling),monument,116.0170,40.3540
+Orașul Interzis,castel,116.3972,39.9163
+Muntele Fuji,varf,138.7274,35.3606
+Templul Fushimi Inari,religios,135.7727,34.9671
+Angkor Wat,religios,103.8670,13.4125
+Golful Ha Long,natura,107.0448,20.9101
+Marele Palat din Bangkok,castel,100.4913,13.7500
+Petronas Towers,monument,101.7117,3.1579
+Borobudur,religios,110.2038,-7.6079
+Opera din Sydney,monument,151.2153,-33.8568
+Uluru,natura,131.0369,-25.3444
+Marea Barieră de Corali,natura,145.7781,-16.9186
+Milford Sound,natura,167.9255,-44.6414
+Table Mountain,varf,18.4038,-33.9628
+Cascada Victoria,natura,25.8572,-17.9243
+Muntele Kilimanjaro,varf,37.3556,-3.0674
+Everest,varf,86.9250,27.9881
+Mont Blanc,varf,6.8652,45.8326

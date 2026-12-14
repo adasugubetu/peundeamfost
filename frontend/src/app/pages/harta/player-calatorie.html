@@ -1,0 +1,43 @@
+<button
+  type="button"
+  class="reda"
+  [attr.aria-label]="reda() ? 'Oprește redarea' : 'Redă călătoria'"
+  (click)="comuta()"
+>
+  @if (reda()) {
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <rect x="6" y="5" width="4" height="14" rx="1" />
+      <rect x="14" y="5" width="4" height="14" rx="1" />
+    </svg>
+  } @else {
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M7 4l13 8-13 8z" />
+    </svg>
+  }
+</button>
+
+<div class="corp">
+  <div class="titlu">
+    <h2>{{ calatorie().titlu }}</h2>
+    <span>{{ interval() }} · {{ opriri().length }} opriri · {{ km() }} km</span>
+  </div>
+  <div class="linie">
+    <div class="sina"></div>
+    <div class="parcurs" [style.width.%]="progres()"></div>
+    <ol>
+      @for (o of opriri(); track o.id; let i = $index) {
+        <li>
+          <button
+            type="button"
+            [class.trecut]="i <= indiceCurent()"
+            [class.curent]="i === indiceCurent()"
+            [attr.aria-label]="o.nume"
+            [attr.aria-current]="i === indiceCurent() ? 'step' : null"
+            [title]="o.nume"
+            (click)="alege.emit(o)"
+          ></button>
+        </li>
+      }
+    </ol>
+  </div>
+</div>

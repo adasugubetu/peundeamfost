@@ -1,0 +1,76 @@
+<div class="bara">
+  @if (!compact()) {
+    <nav class="pastila" aria-label="Navigare principală">
+      @for (s of sectiuni; track s.cale) {
+        <a [routerLink]="s.cale" routerLinkActive="activ" ariaCurrentWhenActive="page">{{
+          s.text
+        }}</a>
+      }
+    </nav>
+  }
+
+  <div class="cont">
+    <button
+      type="button"
+      class="buton-meniu"
+      [class.compact]="compact()"
+      aria-haspopup="true"
+      [attr.aria-expanded]="deschis()"
+      [attr.aria-label]="compact() ? 'Meniu' : 'Contul meu și alte pagini'"
+      (click)="deschis.set(!deschis())"
+    >
+      @if (compact()) {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <path d="M4 7h16M4 12h16M4 17h16" />
+        </svg>
+      } @else {
+        <svg
+          width="20"
+          height="20"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <circle cx="12" cy="8" r="4" />
+          <path d="M4 21c0-4 3.6-7 8-7s8 3 8 7" />
+        </svg>
+      }
+    </button>
+
+    @if (deschis()) {
+      <nav class="meniu" aria-label="Meniu">
+        @if (compact()) {
+          @for (s of sectiuni; track s.cale) {
+            <a
+              [routerLink]="s.cale"
+              routerLinkActive="activ"
+              ariaCurrentWhenActive="page"
+              (click)="deschis.set(false)"
+              >{{ s.text }}</a
+            >
+          }
+          <hr />
+        }
+        @for (s of cont; track s.cale) {
+          <a
+            [routerLink]="s.cale"
+            routerLinkActive="activ"
+            ariaCurrentWhenActive="page"
+            (click)="deschis.set(false)"
+            >{{ s.text }}</a
+          >
+        }
+      </nav>
+    }
+  </div>
+</div>

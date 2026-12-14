@@ -1,0 +1,93 @@
+<section class="statistici" aria-label="Ce ai văzut până acum">
+  <p class="mare">
+    <span class="cifra">{{ s().judete }}</span>
+    <span>din {{ total }} de județe văzute</span>
+  </p>
+  <div
+    class="progres"
+    role="progressbar"
+    aria-label="Județe văzute"
+    aria-valuemin="0"
+    [attr.aria-valuemax]="total"
+    [attr.aria-valuenow]="s().judete"
+  >
+    <div [style.width.%]="procent()"></div>
+  </div>
+  <dl class="mici">
+    <div>
+      <dt>țări</dt>
+      <dd>{{ s().tari }}</dd>
+    </div>
+    <div>
+      <dt>locuri</dt>
+      <dd>{{ s().locuri }}</dd>
+    </div>
+    <div>
+      <dt>km de traseu</dt>
+      <dd>{{ s().km }}</dd>
+    </div>
+  </dl>
+</section>
+
+<div class="taburi" role="tablist" aria-label="Panou">
+  @for (t of taburi; track t.id) {
+    <button
+      type="button"
+      role="tab"
+      [id]="'tab-' + t.id"
+      [attr.aria-selected]="tab() === t.id"
+      [attr.aria-controls]="'continut-' + t.id"
+      (click)="tab.set(t.id)"
+    >
+      {{ t.titlu }}
+    </button>
+  }
+</div>
+
+<div
+  class="continut"
+  role="tabpanel"
+  [id]="'continut-' + tab()"
+  [attr.aria-labelledby]="'tab-' + tab()"
+>
+  @if (tab() === 'locuri' && locuri().length) {
+    <ul class="lista">
+      @for (r of locuri(); track r.loc.id) {
+        <li>
+          <button
+            type="button"
+            class="rand"
+            [class.selectat]="selectat() === r.loc.id"
+            [attr.aria-current]="selectat() === r.loc.id ? 'true' : null"
+            (click)="alege.emit(r.loc)"
+          >
+            <span class="punct" aria-hidden="true"></span>
+            <span class="text">
+              <span class="nume">{{ r.loc.nume }}</span>
+              <span class="meta">{{ r.meta }}</span>
+            </span>
+            @if (r.stele) {
+              <span class="stele" [attr.aria-label]="r.loc.rating + ' din 5'">{{ r.stele }}</span>
+            }
+          </button>
+        </li>
+      }
+      @for (d of dorinte(); track d.id) {
+        <li>
+          <div class="rand dorinta">
+            <span class="punct" aria-hidden="true"></span>
+            <span class="text">
+              <span class="nume">{{ d.nume }}</span>
+              <span class="meta">{{ d.judet }} · vreau să merg</span>
+            </span>
+          </div>
+        </li>
+      }
+    </ul>
+  } @else {
+    <div class="gol">
+      <h2>{{ tabCurent().gol.titlu }}</h2>
+      <p>{{ tabCurent().gol.text }}</p>
+    </div>
+  }
+</div>

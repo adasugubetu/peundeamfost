@@ -38,8 +38,10 @@ REPERE = ROOT / "gis" / "date" / "repere_internationale.csv"
 SQL_IMPORT = ROOT / "db" / "04_import_catalog.sql"
 
 SERVERE = ["https://overpass-api.de/api/interpreter",
+           "https://overpass.kumi.systems/api/interpreter",
            "https://overpass.private.coffee/api/interpreter",
            "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+INCERCARI_PE_SERVER = 3          # la 429 / 502 / 503 / 504 (server ocupat): reîncercare cu pauză crescătoare
 USER_AGENT = "PeUndeAmFost/0.1 (proiect ISI UNSTPB)"
 
 # ordinea coloanelor din CSV = ordinea coloanelor din app.obiective_osm_import
@@ -81,21 +83,40 @@ def interogare_overpass() -> str:
     return INTEROGARE.format(coloane=coloane)
 
 
+def _mesaj_eroare(text: str) -> str:
+    """Overpass întoarce erorile (sintaxă, timeout, memorie) ca pagină HTML; scoatem doar mesajul."""
+    import html
+    import re
+    mesaje = re.findall(r"<strong[^>]*>\s*Error\s*</strong>:?(.*?)</p>", text, flags=re.S | re.I)
+    if not mesaje:
+        mesaje = re.findall(r"<p>(.*?)</p>", text, flags=re.S)
+    curat = " | ".join(" ".join(html.unescape(re.sub(r"<[^>]+>", "", m)).split()) for m in mesaje)
+    return (curat or " ".join(text.split()))[:400]
+
+
 def descarca() -> str:
     q = interogare_overpass()
     for url in SERVERE:
-        print(f"Overpass: {url} …")
-        try:
-            r = requests.post(url, data={"data": q}, timeout=360, headers={"User-Agent": USER_AGENT})
-        except requests.RequestException as e:
-            print(f"   eroare de rețea: {e}")
-            continue
-        if r.status_code == 200 and r.text.startswith("@type"):
-            CACHE.parent.mkdir(parents=True, exist_ok=True)
-            CACHE.write_text(r.text, encoding="utf-8")
-            return r.text
-        print(f"   HTTP {r.status_code}: {r.text[:200]!r}")
-        time.sleep(5)
+        for incercare in range(1, INCERCARI_PE_SERVER + 1):
+            print(f"Overpass: {url} (încercarea {incercare}) … poate dura câteva minute")
+            t0 = time.time()
+            try:
+                r = requests.post(url, data={"data": q}, timeout=(15, 330), headers={"User-Agent": USER_AGENT})
+            except requests.RequestException as e:
+                print(f"   eroare de rețea după {time.time() - t0:.0f} s: {e.__class__.__name__}")
+                break
+            if r.status_code == 200 and r.text.startswith("@type"):
+                CACHE.parent.mkdir(parents=True, exist_ok=True)
+                CACHE.write_text(r.text, encoding="utf-8")
+                print(f"   OK în {time.time() - t0:.0f} s, salvat în {CACHE.relative_to(ROOT)}")
+                return r.text
+            print(f"   HTTP {r.status_code}: {_mesaj_eroare(r.text)}")
+            if r.status_code in (429, 502, 503, 504) and incercare < INCERCARI_PE_SERVER:
+                pauza = 30 * incercare
+                print(f"   server ocupat, reîncerc peste {pauza} s")
+                time.sleep(pauza)
+                continue
+            break  # eroare de altă natură: trecem la următorul server
     sys.exit("Niciun server Overpass nu a răspuns; încearcă mai târziu sau cu --din-cache.")
 
 

@@ -23,6 +23,7 @@ import csv
 import io
 import os
 import sys
+import threading
 import time
 from pathlib import Path
 
@@ -39,9 +40,10 @@ REPERE = ROOT / "gis" / "date" / "repere_internationale.csv"
 SQL_IMPORT = ROOT / "db" / "04_import_catalog.sql"
 
 SERVERE = ["https://overpass-api.de/api/interpreter",
+           "https://maps.mail.ru/osm/tools/overpass/api/interpreter",
            "https://overpass.kumi.systems/api/interpreter",
-           "https://overpass.private.coffee/api/interpreter",
-           "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+           "https://overpass.private.coffee/api/interpreter"]
+TERMEN_CERERE = 180              # secunde, în total, pentru o cerere (vezi _post_cu_termen)
 INCERCARI_PE_SERVER = 3          # la 429 / 502 / 503 / 504 (server ocupat): reîncercare cu pauză crescătoare
 USER_AGENT = "PeUndeAmFost/0.1 (proiect ISI UNSTPB)"
 
@@ -93,6 +95,30 @@ def _mesaj_eroare(text: str) -> str:
     return (curat or " ".join(text.split()))[:400]
 
 
+def _post_cu_termen(url: str, q: str) -> requests.Response:
+    """POST cu limită de timp TOTAL. Timeout-ul din requests se aplică doar între două pachete,
+    iar unele servere Overpass trimit din când în când câțiva octeți ca să țină conexiunea
+    deschisă, deci fără asta o cerere putea aștepta o oră. Cererea rulează într-un fir separat
+    (daemon), pe care îl abandonăm dacă depășește TERMEN_CERERE."""
+    rezultat: dict = {}
+
+    def _lucru():
+        try:
+            rezultat["r"] = requests.post(url, data={"data": q}, timeout=(10, 60),
+                                          headers={"User-Agent": USER_AGENT})
+        except Exception as e:  # noqa: BLE001 — o retrimitem în firul principal
+            rezultat["e"] = e
+
+    fir = threading.Thread(target=_lucru, daemon=True)
+    fir.start()
+    fir.join(TERMEN_CERERE)
+    if fir.is_alive():
+        raise TimeoutError(f"peste {TERMEN_CERERE} s")
+    if "e" in rezultat:
+        raise rezultat["e"]
+    return rezultat["r"]
+
+
 def _descarca_bucata(nume: str, filtre: list[str]) -> str:
     q = interogare_overpass(filtre)
     for url in SERVERE:
@@ -101,9 +127,8 @@ def _descarca_bucata(nume: str, filtre: list[str]) -> str:
             print(f"   {nume}: {gazda}, încercarea {incercare} …", end=" ", flush=True)
             t0 = time.time()
             try:
-                # max 10 s pentru conectare și 150 s pentru răspuns: un server blocat nu mai ține scriptul pe loc
-                r = requests.post(url, data={"data": q}, timeout=(10, 150), headers={"User-Agent": USER_AGENT})
-            except requests.RequestException as e:
+                r = _post_cu_termen(url, q)
+            except (requests.RequestException, TimeoutError) as e:
                 print(f"fără răspuns după {time.time() - t0:.0f} s ({e.__class__.__name__})")
                 break
             if r.status_code == 200 and r.text.startswith("@type"):

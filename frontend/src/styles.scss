@@ -90,3 +90,41 @@ a {
   clip-path: inset(50%);
   white-space: nowrap;
 }
+
+// mostrele din legenda si din panoul Straturi
+.mostra {
+  flex: none;
+  box-sizing: border-box;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+
+  &.judete,
+  &.tari {
+    width: 14px;
+    height: 14px;
+    border-radius: 3px;
+    background: var(--pua-vizitat);
+  }
+
+  &.tari {
+    opacity: 0.45;
+  }
+
+  &.locuri {
+    background: var(--pua-accent);
+    border: 2px solid var(--pua-suprafata);
+    box-shadow: 0 0 0 1px var(--pua-accent);
+  }
+
+  &.dorinte {
+    border: 2px solid var(--pua-dorinta-text);
+  }
+
+  &.traseu {
+    width: 16px;
+    height: 0;
+    border-radius: 0;
+    border-top: 2px dashed var(--pua-text-secundar);
+  }
+}

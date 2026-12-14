@@ -1,0 +1,52 @@
+<header>
+  <h2 id="titlu-straturi">Straturi</h2>
+  <button type="button" class="inchide" aria-label="Închide straturile" (click)="inchide.emit()">
+    <svg
+      width="16"
+      height="16"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      stroke-width="2"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  </button>
+</header>
+
+<fieldset>
+  <legend>Pe hartă</legend>
+  @for (s of straturi; track s.cheie) {
+    <label class="rand">
+      <input
+        type="checkbox"
+        [checked]="stare()[s.cheie]"
+        (change)="comuta(s.cheie, $any($event.target).checked)"
+      />
+      <span class="mostra" [class]="s.cheie" aria-hidden="true"></span>
+      {{ s.eticheta }}
+    </label>
+  }
+</fieldset>
+
+<fieldset>
+  <legend>Fundal</legend>
+  @for (f of fundaluri; track f.fel) {
+    @let indisponibil = f.cereCheie && !areCheie();
+    <label class="rand fundal" [class.indisponibil]="indisponibil">
+      <input
+        type="radio"
+        name="fundal"
+        [value]="f.fel"
+        [checked]="stare().fundal === f.fel"
+        [disabled]="indisponibil"
+        (change)="alegeFundal(f.fel)"
+      />
+      <span class="text">
+        <span>{{ f.eticheta }}</span>
+        <small>{{ indisponibil ? 'Indisponibil fără cheie ArcGIS' : f.descriere }}</small>
+      </span>
+    </label>
+  }
+</fieldset>

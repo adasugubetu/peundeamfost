@@ -152,7 +152,15 @@
         <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
       </svg>
     </button>
-    <button type="button" aria-label="Straturi">
+    <button
+      #butonStraturi
+      type="button"
+      aria-label="Straturi"
+      aria-controls="panou-straturi"
+      [attr.aria-expanded]="panouStraturi()"
+      [attr.aria-pressed]="panouStraturi()"
+      (click)="comutaPanouStraturi()"
+    >
       <svg
         width="20"
         height="20"
@@ -177,20 +185,25 @@
     </button>
   </div>
 
-  @if (ecran.esteDesktop()) {
+  @if (panouStraturi()) {
+    <app-panou-straturi
+      id="panou-straturi"
+      class="straturi"
+      [stare]="straturi()"
+      [areCheie]="areCheie"
+      (schimba)="straturi.set($event)"
+      (inchide)="inchidePanouStraturi()"
+    />
+  }
+
+  @if (ecran.esteDesktop() && legenda().length) {
     <dl class="legenda" aria-label="Legendă">
-      <div>
-        <dt><span class="mostra judet"></span></dt>
-        <dd>Județ văzut</dd>
-      </div>
-      <div>
-        <dt><span class="mostra loc"></span></dt>
-        <dd>Loc vizitat</dd>
-      </div>
-      <div>
-        <dt><span class="mostra dorinta"></span></dt>
-        <dd>Vreau să merg</dd>
-      </div>
+      @for (e of legenda(); track e.cheie) {
+        <div>
+          <dt><span class="mostra" [class]="e.cheie"></span></dt>
+          <dd>{{ e.text }}</dd>
+        </div>
+      }
     </dl>
   }
 

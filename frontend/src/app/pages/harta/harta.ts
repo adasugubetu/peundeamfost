@@ -4,6 +4,7 @@ import {
   computed,
   CUSTOM_ELEMENTS_SCHEMA,
   DestroyRef,
+  effect,
   ElementRef,
   inject,
   signal,
@@ -16,6 +17,7 @@ import Point from '@arcgis/core/geometry/Point';
 import SpatialReference from '@arcgis/core/geometry/SpatialReference';
 import ColorBackground from '@arcgis/core/webmap/background/ColorBackground';
 import type { ArcgisMap } from '@arcgis/map-components/components/arcgis-map';
+import { environment } from '../../../environments/environment';
 import { Jurnal } from '../../date/jurnal';
 import { ETICHETE_CATEGORII, Loc } from '../../date/modele';
 import { formatData } from '../../format';
@@ -25,15 +27,21 @@ import { StareEcran } from '../../stare-ecran';
 import { CULORI } from './culori';
 import { INALTIME_ASCUNS, StareFoaie } from './foaie';
 import { FoaieJos } from './foaie-jos';
+import { citesteStare, FelFundal, StareStraturi, StratComutabil } from './optiuni-straturi';
 import { PanouJurnal } from './panou-jurnal';
+import { PanouStraturi } from './panou-straturi';
 import { PlayerCalatorie } from './player-calatorie';
 import {
+  creeazaFundal,
+  rendererJudete,
+  rendererTari,
   stratDorinte,
   stratGranitaRomania,
   stratJudete,
   stratLocuri,
   stratTari,
   stratTraseu,
+  UMBRA_ROMANIA,
 } from './straturi';
 
 const ROMANIA = new Extent({
@@ -52,6 +60,13 @@ const SPATIU_CAUTARE_TELEFON = 72;
 const DISTANTA_CARD = 110;
 const LATIME_CARD = 260;
 const DURATA_ZBOR_MS = 1100;
+const CHEIE_STRATURI = 'pua.straturi';
+
+const LEGENDA: readonly { cheie: StratComutabil; text: string }[] = [
+  { cheie: 'judete', text: 'Județ văzut' },
+  { cheie: 'locuri', text: 'Loc vizitat' },
+  { cheie: 'dorinte', text: 'Vreau să merg' },
+];
 
 interface PozitieEcran {
   x: number;
@@ -67,7 +82,7 @@ const cubicInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) **
 
 @Component({
   selector: 'app-harta',
-  imports: [FoaieJos, Logo, Navigare, PanouJurnal, PlayerCalatorie],
+  imports: [FoaieJos, Logo, Navigare, PanouJurnal, PanouStraturi, PlayerCalatorie],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
   templateUrl: './harta.html',
   styleUrl: './harta.scss',
@@ -77,19 +92,17 @@ export class Harta {
   private readonly jurnal = inject(Jurnal);
   private readonly elementHarta = viewChild<ElementRef<ArcgisMap>>('elementHarta');
 
-  private readonly locuri = stratLocuri(this.jurnal.locuri());
   protected readonly calatorie = this.jurnal.calatorii()[0];
   protected readonly opriri = this.jurnal.opriri(this.calatorie.id);
 
+  private readonly tari = stratTari();
+  private readonly judete = stratJudete();
+  private readonly traseu = stratTraseu(this.opriri);
+  private readonly dorinte = stratDorinte(this.jurnal.dorinte());
+  private readonly locuri = stratLocuri(this.jurnal.locuri());
+
   protected readonly harta = new ArcGISMap({
-    layers: [
-      stratTari(this.jurnal.vizitate().tari),
-      stratJudete(this.jurnal.vizitate().judete),
-      stratGranitaRomania(),
-      stratTraseu(this.opriri),
-      stratDorinte(this.jurnal.dorinte()),
-      this.locuri,
-    ],
+    layers: [this.tari, this.judete, stratGranitaRomania(), this.traseu, this.dorinte, this.locuri],
   });
   protected readonly fundal = new ColorBackground({ color: CULORI.mare });
   protected readonly proiectie = SpatialReference.WebMercator;
@@ -105,6 +118,15 @@ export class Harta {
   protected readonly inMiscare = signal(false);
   private cadru: number | null = null;
   protected readonly vedere = signal<'2d' | '3d'>('2d');
+
+  protected readonly areCheie = environment.cheieArcgis.trim() !== '';
+  protected readonly straturi = signal<StareStraturi>(
+    citesteStare(localStorage.getItem(CHEIE_STRATURI), this.areCheie),
+  );
+  protected readonly panouStraturi = signal(false);
+  private fundalAplicat: FelFundal = 'atlas';
+  protected readonly legenda = computed(() => LEGENDA.filter((e) => this.straturi()[e.cheie]));
+  private readonly butonStraturi = viewChild<ElementRef<HTMLButtonElement>>('butonStraturi');
 
   protected readonly padding = computed(() => {
     switch (this.ecran.fel()) {
@@ -140,6 +162,7 @@ export class Harta {
   private urmarire: { remove(): void } | null = null;
 
   constructor() {
+    effect(() => this.aplicaStraturi(this.straturi()));
     inject(DestroyRef).onDestroy(() => {
       this.urmarire?.remove();
       this.opresteAlunecarea();
@@ -243,6 +266,31 @@ export class Harta {
     }
     const p = harta.view.toScreen(new Point({ longitude: punct.lon, latitude: punct.lat }));
     this.pozitie.set(p ? { x: p.x, y: p.y } : null);
+  }
+
+  private aplicaStraturi(s: StareStraturi): void {
+    const vizitate = this.jurnal.vizitate();
+    const peFundal = s.fundal !== 'atlas';
+    this.locuri.visible = s.locuri;
+    this.dorinte.visible = s.dorinte;
+    this.traseu.visible = s.traseu;
+    this.tari.renderer = rendererTari(s.tari ? vizitate.tari : [], peFundal);
+    this.judete.renderer = rendererJudete(s.judete ? vizitate.judete : [], peFundal);
+    this.judete.effect = peFundal ? null : UMBRA_ROMANIA;
+    if (s.fundal !== this.fundalAplicat) {
+      this.harta.basemap = creeazaFundal(s.fundal);
+      this.fundalAplicat = s.fundal;
+    }
+    localStorage.setItem(CHEIE_STRATURI, JSON.stringify(s));
+  }
+
+  protected comutaPanouStraturi(): void {
+    this.panouStraturi.update((deschis) => !deschis);
+  }
+
+  protected inchidePanouStraturi(): void {
+    this.panouStraturi.set(false);
+    this.butonStraturi()?.nativeElement.focus();
   }
 
   protected zoom(pas: number): void {

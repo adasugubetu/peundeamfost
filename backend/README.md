@@ -68,6 +68,45 @@ Toate cer token; fiecare utilizator vede și modifică doar locațiile lui (altf
 
 `categorie`: `oras, natura, varf, castel, monument, muzeu, religios, plaja, restaurant, cazare, altele` · `sursa`: `click, cautare, foto, catalog` · `rating` 1–5 · `data_vizita` `YYYY-MM-DD`, nu în viitor. Țara și județul nu se trimit: le calculează triggerul din T14.
 
+## Catalog și „Vreau să merg” (T17)
+
+Catalogul e public; cu token, fiecare obiectiv are `stare`: `vizitat`, `dorit` sau `null`.
+
+| Metodă | Rută | Ce face |
+| --- | --- | --- |
+| GET | `/api/obiective` | `{obiective, total, trunchiat}` |
+| GET | `/api/obiective/geojson` | `FeatureCollection` pentru stratul cu clustering |
+| GET | `/api/obiective/categorii` | numărul de obiective pe categorii (pentru filtre) |
+| GET | `/api/obiective/<id>` | detalii + `nr_vizitatori` |
+| GET | `/api/obiective/dorinte` | lista „Vreau să merg” (token) |
+| PUT / DELETE | `/api/obiective/<id>/dorinta` | adaugă (201, sau 200 dacă era deja; 409 dacă e vizitat) / scoate (204) |
+
+Filtre: `bbox=minLon,minLat,maxLon,maxLat` (extentul hărții), `categorie=castel,muzeu`, `q=` (merge fără diacritice: `peles` → Peleș), `tara=ROU`, `judet=RO-CJ`, `stare=vizitat|dorit|nevizitat` (token), `limit` (implicit 2000, max 5000; `trunchiat: true` dacă au fost mai multe). „Am fost” = `POST /api/locatii` cu `{sursa: "catalog", obiectiv_id}`.
+
+## Călătorii (T18)
+
+| Metodă | Rută | Ce face |
+| --- | --- | --- |
+| GET / POST | `/api/calatorii` | listă cu `nr_locuri` și `km` / creare `{titlu, descriere?, data_inceput?, data_sfarsit?}` |
+| GET / PATCH / DELETE | `/api/calatorii/<id>` | detalii + `locatii` în ordinea traseului / editare / ștergere (locațiile rămân) |
+| GET | `/api/calatorii/<id>/traseu` | `Feature` `LineString` (arce de cerc mare, segmentat la 50 km), `properties.km`, `segmente_km` |
+| PUT | `/api/calatorii/<id>/ordine` | `{locatii: [id, ...]}`: ordinea manuală (contează între locurile din aceeași zi) |
+
+Locurile intră în călătorie prin `calatorie_id` la `POST` / `PATCH /api/locatii`. Ordinea: `data_vizita`, apoi `ordine`, apoi momentul adăugării. Kilometrii sunt geodezici (`ST_Length` pe `geography`).
+
+## Statistici (T20)
+
+`GET /api/statistici` → `sumar` (locuri, țări, continente, județe și procent din 42, călătorii, km, obiective vizitate, dorințe), `categorii`, `ani`, `continente`, `tari`, `regiuni` (cu `completa` pentru insigne), top 5 `calatorii` după km.
+
+## Administrare catalog (T19, rol admin)
+
+| Metodă | Rută | Ce face |
+| --- | --- | --- |
+| GET | `/api/admin/obiective?activ=&sursa=&categorie=&q=&limit=&offset=` | inclusiv cele dezactivate, cu `nr_vizite` |
+| POST | `/api/admin/obiective` | `{nume, categorie, lon, lat, descriere?}` → obiectiv `manual` |
+| PATCH | `/api/admin/obiective/<id>` | orice câmp, inclusiv `activ` |
+| DELETE | `/api/admin/obiective/<id>` | dezactivare (locațiile „Am fost” rămân) |
+
 Într-un blueprint:
 ```python
 from ..securitate import autentificat, doar_admin, utilizator_curent
@@ -82,5 +121,5 @@ def lista():
 
 ```bash
 pytest -q                                                    # fără BD
-TEST_DATABASE_URL=postgresql://... pytest -q                 # + auth și T14, pe o bază de test (schema + teritorii + 03)
+TEST_DATABASE_URL=postgresql://... pytest -q                 # + toate rutele, pe o bază de test (00–03 + 05 aplicate, teritorii importate)
 ```

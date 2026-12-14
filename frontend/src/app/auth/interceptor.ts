@@ -16,7 +16,9 @@ export const interceptorAutentificare: HttpInterceptorFn = (cerere, urmator) => 
     catchError((e: unknown) => {
       if (e instanceof HttpErrorResponse) {
         const cod = (e.error as { eroare?: { cod?: string } } | null)?.eroare?.cod;
-        if (e.status === 401) {
+        // 401 cu CREDENTIALE_INVALIDE inseamna parola gresita (ex. parola curenta la schimbarea
+        // parolei), nu o sesiune expirata: utilizatorul ramane in cont si vede eroarea in formular
+        if (e.status === 401 && cod !== 'CREDENTIALE_INVALIDE') {
           sesiune.inchide('expirat');
         } else if (e.status === 403 && cod === 'CONT_BLOCAT') {
           sesiune.inchide('blocat');

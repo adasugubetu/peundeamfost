@@ -10,7 +10,7 @@ python -m venv .venv
 # Windows: .venv\Scripts\activate      macOS / Linux: source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env                  # completează DATABASE_URL și JWT_SECRET
-flask --app wsgi run --debug          # http://localhost:5000/api/sanatate
+flask --app wsgi run --debug          # http://127.0.0.1:5000/api/sanatate
 ```
 
 Răspuns așteptat după ce baza e pregătită ([`db/README.md`](../db/README.md)):

@@ -19,7 +19,6 @@ export function stratTari(tariVizitate: string[]): GeoJSONLayer {
     url: '/date/tari.geojson',
     title: 'Țări',
     copyright: 'Natural Earth',
-    definitionExpression: "cod_iso2 <> 'RO'",
     outFields: ['cod_iso2', 'nume_ro'],
     renderer: new UniqueValueRenderer({
       field: 'cod_iso2',
@@ -60,7 +59,7 @@ export function stratGranitaRomania(): GeoJSONLayer {
     url: '/date/romania.geojson',
     title: 'Granița României',
     renderer: new SimpleRenderer({
-      symbol: umplere('rgba(0,0,0,0)', CULORI.granita, 1),
+      symbol: new SimpleLineSymbol({ color: CULORI.granita, width: 1.2, join: 'round' }),
     }),
     popupEnabled: false,
     listMode: 'hide',
@@ -70,20 +69,26 @@ export function stratGranitaRomania(): GeoJSONLayer {
 export function stratTraseu(opriri: Loc[]): GraphicsLayer {
   const strat = new GraphicsLayer({ title: 'Traseu', listMode: 'hide' });
   if (opriri.length > 1) {
-    strat.add(
+    const linie = new Polyline({
+      paths: [opriri.map((l) => [l.lon, l.lat])],
+      spatialReference: { wkid: 4326 },
+    });
+    // contur deschis dedesubt, ca linia sa se vada si pe judetele verzi
+    strat.addMany([
       new Graphic({
-        geometry: new Polyline({
-          paths: [opriri.map((l) => [l.lon, l.lat])],
-          spatialReference: { wkid: 4326 },
-        }),
+        geometry: linie,
+        symbol: new SimpleLineSymbol({ color: CULORI.traseuContur, width: 3.5, cap: 'round' }),
+      }),
+      new Graphic({
+        geometry: linie,
         symbol: new SimpleLineSymbol({
           color: CULORI.traseu,
           width: 2,
-          style: 'short-dot',
+          style: 'dash',
           cap: 'round',
         }),
       }),
-    );
+    ]);
   }
   return strat;
 }

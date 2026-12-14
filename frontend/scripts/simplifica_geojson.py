@@ -20,8 +20,10 @@ FISIERE = [
     # (sursa, destinatie, toleranta in grade (departe, aproape), zecimale, campuri, filtru)
     ('judete_ro.geojson', 'judete.geojson', (0.004, 0.004), 4, ['cod_iso', 'nume'], None),
     ('tari.geojson', 'tari.geojson', (0.1, 0.02), 3, ['cod_iso2', 'cod_iso3', 'nume_ro'], None),
-    ('tari.geojson', 'romania.geojson', (0.004, 0.004), 4, ['cod_iso2'], 'RO'),
 ]
+
+# granita Romaniei se calculeaza din judete (aceeasi sursa), ca sa se suprapuna exact peste ele
+TOLERANTA_GRANITA = 0.004
 
 
 def douglas_peucker(puncte, eps):
@@ -122,6 +124,53 @@ def simplifica(sursa, toleranta, zecimale, campuri, filtru):
     return {'type': 'FeatureCollection', 'features': iesire}
 
 
+def granita_din_judete(sursa, eps):
+    # marginile care apar intr-un singur judet formeaza conturul exterior
+    numar = {}
+    for f in json.loads(sursa.read_text())['features']:
+        for poligon in inele(f['geometry']):
+            for inel in poligon:
+                for a, b in zip(inel, inel[1:]):
+                    ka, kb = cheie(a), cheie(b)
+                    if ka != kb:
+                        k = (ka, kb) if ka < kb else (kb, ka)
+                        numar[k] = numar.get(k, 0) + 1
+    vecini = {}
+    for (ka, kb), n in numar.items():
+        if n == 1:
+            vecini.setdefault(ka, []).append(kb)
+            vecini.setdefault(kb, []).append(ka)
+    vizitate = set()
+    linii = []
+    for start in vecini:
+        for urmator in vecini[start]:
+            if (start, urmator) in vizitate:
+                continue
+            linie = [start]
+            curent, prec = urmator, start
+            vizitate.update({(start, urmator), (urmator, start)})
+            while True:
+                linie.append(curent)
+                optiuni = [v for v in vecini[curent] if (curent, v) not in vizitate]
+                if curent == start or not optiuni:
+                    break
+                prec, curent = curent, optiuni[0]
+                vizitate.update({(prec, curent), (curent, prec)})
+            simplificata = douglas_peucker(linie, eps)
+            if len(simplificata) >= 2:
+                linii.append([[round(x, 4), round(y, 4)] for x, y in simplificata])
+    return {
+        'type': 'FeatureCollection',
+        'features': [
+            {
+                'type': 'Feature',
+                'properties': {'cod_iso2': 'RO'},
+                'geometry': {'type': 'MultiLineString', 'coordinates': linii},
+            }
+        ],
+    }
+
+
 def main():
     sys.setrecursionlimit(100000)
     DEST.mkdir(parents=True, exist_ok=True)
@@ -130,6 +179,11 @@ def main():
         tinta = DEST / nume_dest
         tinta.write_text(json.dumps(rezultat, ensure_ascii=False, separators=(',', ':')))
         print(f'{nume_dest}: {len(rezultat["features"])} poligoane, {tinta.stat().st_size // 1024} KB')
+    granita = DEST / 'romania.geojson'
+    granita.write_text(
+        json.dumps(granita_din_judete(SURSA / 'judete_ro.geojson', TOLERANTA_GRANITA), separators=(',', ':'))
+    )
+    print(f'romania.geojson: {granita.stat().st_size // 1024} KB')
 
 
 if __name__ == '__main__':

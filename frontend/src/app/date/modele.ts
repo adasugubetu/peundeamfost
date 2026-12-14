@@ -22,8 +22,9 @@ export interface Loc {
   data_vizita: string | null;
   calatorie_id: number | null;
   ordine: number | null;
-  cod_tara: string;
-  cod_judet: string | null;
+  tara_cod: string | null;
+  tara: string | null;
+  judet_cod: string | null;
   judet: string | null;
   lon: number;
   lat: number;
@@ -33,6 +34,7 @@ export interface Dorinta {
   id: number;
   nume: string;
   categorie: Categorie;
+  tara?: string | null;
   judet: string | null;
   lon: number;
   lat: number;
@@ -41,8 +43,20 @@ export interface Dorinta {
 export interface Calatorie {
   id: number;
   titlu: string;
-  data_inceput: string;
-  data_sfarsit: string;
+  data_inceput: string | null;
+  data_sfarsit: string | null;
+  nr_locuri?: number;
+  km?: number;
+}
+
+export type Rol = 'user' | 'admin';
+
+export interface Utilizator {
+  id: number;
+  email: string;
+  nume_afisat: string;
+  rol: Rol;
+  vizibilitate_harta: 'privat' | 'prieteni' | 'public';
 }
 
 export const ETICHETE_CATEGORII: Record<Categorie, string> = {

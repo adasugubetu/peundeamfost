@@ -50,7 +50,15 @@
   [id]="'continut-' + tab()"
   [attr.aria-labelledby]="'tab-' + tab()"
 >
-  @if (tab() === 'locuri' && locuri().length) {
+  @if (tab() === 'locuri' && stare() === 'incarcare') {
+    <p class="incarcare" role="status">Se încarcă jurnalul…</p>
+  } @else if (tab() === 'locuri' && stare() === 'eroare') {
+    <div class="gol" role="alert">
+      <h2>Nu am putut încărca jurnalul</h2>
+      <p>Verifică conexiunea și încearcă din nou.</p>
+      <button type="button" class="reincearca" (click)="reincarca()">Încearcă din nou</button>
+    </div>
+  } @else if (tab() === 'locuri' && (locuri().length || dorinte().length)) {
     <ul class="lista">
       @for (r of locuri(); track r.loc.id) {
         <li>
@@ -63,12 +71,16 @@
           >
             <span class="punct" aria-hidden="true"></span>
             <span class="text">
-              <span class="nume">{{ r.loc.nume }}</span>
+              <span class="sus">
+                <span class="nume">{{ r.loc.nume }}</span>
+                @if (r.stele) {
+                  <span class="stele" [attr.aria-label]="r.loc.rating + ' din 5'">{{
+                    r.stele
+                  }}</span>
+                }
+              </span>
               <span class="meta">{{ r.meta }}</span>
             </span>
-            @if (r.stele) {
-              <span class="stele" [attr.aria-label]="r.loc.rating + ' din 5'">{{ r.stele }}</span>
-            }
           </button>
         </li>
       }
@@ -78,7 +90,7 @@
             <span class="punct" aria-hidden="true"></span>
             <span class="text">
               <span class="nume">{{ d.nume }}</span>
-              <span class="meta">{{ d.judet }} · vreau să merg</span>
+              <span class="meta">{{ d.judet ?? d.tara }} · vreau să merg</span>
             </span>
           </div>
         </li>

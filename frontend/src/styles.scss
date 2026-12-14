@@ -19,6 +19,8 @@
   --pua-dorinta: #c98a2b;
   --pua-dorinta-text: #8c5e14;
   --pua-linie: #e4dccf;
+  // doar pentru erori si stergere; 5.9:1 pe hartie
+  --pua-eroare: #b3261e;
   --pua-font-titlu: 'Fraunces', Georgia, serif;
   --pua-umbra: 0 2px 8px rgb(43 38 34 / 12%);
   --pua-umbra-plutitor: 0 8px 32px rgb(43 38 34 / 14%);
@@ -78,8 +80,40 @@ a {
   color: var(--pua-accent-inchis);
 }
 
+// paginile din afara hartii: aliniate cu logo-ul din antet
 .pagina {
-  padding: 24px;
+  max-width: 720px;
+  padding: 32px 20px 48px;
+
+  > h1 {
+    font-size: 40px;
+    margin-bottom: 8px;
+  }
+
+  > .intro {
+    margin: 0 0 32px;
+    font-size: 16px;
+    line-height: 1.5;
+    color: var(--pua-text-secundar);
+  }
+
+  h2 {
+    margin-top: 32px;
+  }
+
+  p {
+    line-height: 1.5;
+  }
+}
+
+// nota pentru paginile care inca nu au continut: ce urmeaza + o actiune
+.nota-pagina {
+  margin: 0;
+  padding: 12px 16px;
+  border-left: 3px solid var(--pua-accent);
+  border-radius: 4px;
+  background: var(--pua-suprafata);
+  line-height: 1.5;
 }
 
 .ascuns-vizual {

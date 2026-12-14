@@ -18,14 +18,15 @@ const umplere = (culoare: string, contur: string, latime: number) =>
   new SimpleFillSymbol({ color: culoare, outline: { color: contur, width: latime } });
 
 // Pe un basemap, tarile si judetele raman doar contur + culoarea celor vazute.
+// Tarile se potrivesc dupa ISO3, ca in API: unele tari nu au cod ISO2 (Kosovo, Somaliland).
 export function rendererTari(tariVizitate: string[], peFundal: boolean): UniqueValueRenderer {
   return new UniqueValueRenderer({
-    field: 'cod_iso2',
+    field: 'cod_iso3',
     defaultSymbol: peFundal
       ? umplere(CULORI.transparent, CULORI.transparent, 0)
       : umplere(CULORI.vecin, CULORI.vecinLinie, 0.6),
     uniqueValueInfos: tariVizitate
-      .filter((cod) => cod !== 'RO')
+      .filter((cod) => cod !== 'ROU')
       .map((cod) => ({
         value: cod,
         symbol: umplere(
@@ -64,7 +65,7 @@ export function stratTari(): GeoJSONLayer {
     url: '/date/tari.geojson',
     title: 'Țări',
     copyright: 'Natural Earth',
-    outFields: ['cod_iso2', 'nume_ro'],
+    outFields: ['cod_iso3', 'nume_ro'],
     popupEnabled: false,
   });
 }
@@ -91,88 +92,120 @@ export function stratGranitaRomania(): GeoJSONLayer {
   });
 }
 
-export function stratTraseu(opriri: Loc[]): GraphicsLayer {
-  const strat = new GraphicsLayer({ title: 'Traseu', listMode: 'hide' });
-  if (opriri.length > 1) {
-    const linie = new Polyline({
-      paths: [opriri.map((l) => [l.lon, l.lat])],
-      spatialReference: { wkid: 4326 },
-    });
-    // contur deschis dedesubt, ca linia sa se vada si pe judetele verzi
-    strat.addMany([
-      new Graphic({
-        geometry: linie,
-        symbol: new SimpleLineSymbol({ color: CULORI.traseuContur, width: 3.5, cap: 'round' }),
-      }),
-      new Graphic({
-        geometry: linie,
-        symbol: new SimpleLineSymbol({
-          color: CULORI.traseu,
-          width: 2,
-          style: 'dash',
-          cap: 'round',
-        }),
-      }),
-    ]);
-  }
-  return strat;
+export function stratTraseu(): GraphicsLayer {
+  return new GraphicsLayer({ title: 'Traseu', listMode: 'hide' });
 }
 
-export function stratDorinte(dorinte: Dorinta[]): FeatureLayer {
+// linia vine de la server (arce de cerc mare) sau, fara ea, din opriri legate drept
+export function graficeTraseu(trasee: number[][][]): Graphic[] {
+  if (!trasee.some((t) => t.length > 1)) {
+    return [];
+  }
+  const linie = new Polyline({ paths: trasee, spatialReference: { wkid: 4326 } });
+  // contur deschis dedesubt, ca linia sa se vada si pe judetele verzi
+  return [
+    new Graphic({
+      geometry: linie,
+      symbol: new SimpleLineSymbol({ color: CULORI.traseuContur, width: 3.5, cap: 'round' }),
+    }),
+    new Graphic({
+      geometry: linie,
+      symbol: new SimpleLineSymbol({
+        color: CULORI.traseu,
+        width: 2,
+        style: 'dash',
+        cap: 'round',
+      }),
+    }),
+  ];
+}
+
+// Straturi client-side: se creeaza goale, apoi sursa se inlocuieste cand se schimba datele.
+// `oid` e al stratului; `id` e id-ul din BD, folosit la hitTest.
+function stratPuncte(
+  title: string,
+  extra: { name: string; type: 'string' }[],
+  renderer: SimpleRenderer,
+) {
   return new FeatureLayer({
-    title: 'Vreau să merg',
-    source: dorinte.map(
-      (d) =>
-        new Graphic({
-          geometry: { type: 'point', longitude: d.lon, latitude: d.lat },
-          attributes: { id: d.id, nume: d.nume, judet: d.judet },
-        }),
-    ),
-    objectIdField: 'id',
+    title,
+    source: [],
+    objectIdField: 'oid',
     fields: [
-      { name: 'id', type: 'oid' },
+      { name: 'oid', type: 'oid' },
+      { name: 'id', type: 'integer' },
       { name: 'nume', type: 'string' },
-      { name: 'judet', type: 'string' },
+      ...extra,
     ],
+    outFields: ['*'],
     geometryType: 'point',
     spatialReference: { wkid: 4326 },
-    renderer: new SimpleRenderer({
+    renderer,
+    popupEnabled: false,
+  });
+}
+
+export function stratDorinte(): FeatureLayer {
+  return stratPuncte(
+    'Vreau să merg',
+    [{ name: 'judet', type: 'string' }],
+    new SimpleRenderer({
       symbol: new SimpleMarkerSymbol({
         size: 11,
         color: CULORI.dorintaUmplere,
         outline: { color: CULORI.dorinta, width: 2 },
       }),
     }),
-    popupEnabled: false,
-  });
+  );
 }
 
-export function stratLocuri(locuri: Loc[]): FeatureLayer {
-  return new FeatureLayer({
-    title: 'Locuri',
-    source: locuri.map(
-      (l) =>
-        new Graphic({
-          geometry: { type: 'point', longitude: l.lon, latitude: l.lat },
-          attributes: { id: l.id, nume: l.nume },
-        }),
-    ),
-    objectIdField: 'id',
-    fields: [
-      { name: 'id', type: 'oid' },
-      { name: 'nume', type: 'string' },
-    ],
-    geometryType: 'point',
-    spatialReference: { wkid: 4326 },
-    renderer: new SimpleRenderer({
+export function stratLocuri(): FeatureLayer {
+  return stratPuncte(
+    'Locuri',
+    [],
+    new SimpleRenderer({
       symbol: new SimpleMarkerSymbol({
         size: 12,
         color: CULORI.accent,
         outline: { color: CULORI.suprafata, width: 2 },
       }),
     }),
-    popupEnabled: false,
-  });
+  );
+}
+
+export const graficeLocuri = (locuri: Loc[]): Graphic[] =>
+  locuri.map(
+    (l) =>
+      new Graphic({
+        geometry: { type: 'point', longitude: l.lon, latitude: l.lat },
+        attributes: { id: l.id, nume: l.nume },
+      }),
+  );
+
+export const graficeDorinte = (dorinte: Dorinta[]): Graphic[] =>
+  dorinte.map(
+    (d) =>
+      new Graphic({
+        geometry: { type: 'point', longitude: d.lon, latitude: d.lat },
+        attributes: { id: d.id, nume: d.nume, judet: d.judet },
+      }),
+  );
+
+const cozi = new WeakMap<FeatureLayer, Promise<void>>();
+
+// editarile pe acelasi strat se fac pe rand, altfel o stergere poate prinde grafice inca neadaugate
+export function inlocuiesteSursa(strat: FeatureLayer, grafice: Graphic[]): Promise<void> {
+  const urmator = (cozi.get(strat) ?? Promise.resolve())
+    .catch(() => undefined)
+    .then(async () => {
+      await strat.load();
+      const { features } = await strat.queryFeatures();
+      if (features.length || grafice.length) {
+        await strat.applyEdits({ deleteFeatures: features, addFeatures: grafice });
+      }
+    });
+  cozi.set(strat, urmator);
+  return urmator;
 }
 
 // Modern Antique vine din serviciul de stiluri ArcGIS si merge doar cu cheie API.

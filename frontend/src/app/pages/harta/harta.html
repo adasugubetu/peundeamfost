@@ -207,13 +207,15 @@
     </dl>
   }
 
-  <app-player-calatorie
-    class="player"
-    [calatorie]="calatorie"
-    [opriri]="opriri"
-    [curent]="selectat()?.id ?? null"
-    (alege)="alege($event)"
-  />
+  @if (calatorie(); as c) {
+    <app-player-calatorie
+      class="player"
+      [calatorie]="c"
+      [opriri]="opriri()"
+      [curent]="selectat()?.id ?? null"
+      (alege)="alege($event)"
+    />
+  }
 } @else {
   <div class="sus-telefon">
     <label class="cautare plutitoare">

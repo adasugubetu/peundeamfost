@@ -23,7 +23,14 @@ export class PlayerCalatorie {
   protected readonly interval = computed(() =>
     formatInterval(this.calatorie().data_inceput, this.calatorie().data_sfarsit),
   );
-  protected readonly km = computed(() => Math.round(lungimeTraseuKm(this.opriri())));
+  protected readonly km = computed(() =>
+    Math.round(this.calatorie().km ?? lungimeTraseuKm(this.opriri())),
+  );
+  protected readonly rezumat = computed(() =>
+    [this.interval(), `${this.opriri().length} opriri`, `${this.km()} km`]
+      .filter(Boolean)
+      .join(' · '),
+  );
   protected readonly indiceCurent = computed(() =>
     this.opriri().findIndex((l) => l.id === this.curent()),
   );

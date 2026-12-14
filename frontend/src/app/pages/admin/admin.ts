@@ -5,6 +5,8 @@ import { Component } from '@angular/core';
   template: `
     <section class="pagina">
       <h1>Administrare</h1>
+      <p class="intro">Catalogul de obiective, conturile și raportările hărților publice.</p>
+      <p class="nota-pagina">Panoul de administrare e în lucru.</p>
     </section>
   `,
 })

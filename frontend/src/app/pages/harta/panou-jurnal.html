@@ -71,12 +71,16 @@
           >
             <span class="punct" aria-hidden="true"></span>
             <span class="text">
-              <span class="nume">{{ r.loc.nume }}</span>
+              <span class="sus">
+                <span class="nume">{{ r.loc.nume }}</span>
+                @if (r.stele) {
+                  <span class="stele" [attr.aria-label]="r.loc.rating + ' din 5'">{{
+                    r.stele
+                  }}</span>
+                }
+              </span>
               <span class="meta">{{ r.meta }}</span>
             </span>
-            @if (r.stele) {
-              <span class="stele" [attr.aria-label]="r.loc.rating + ' din 5'">{{ r.stele }}</span>
-            }
           </button>
         </li>
       }

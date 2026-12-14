@@ -13,6 +13,8 @@ Utilizare (din rădăcina repo-ului; DATABASE_URL din backend/.env):
     python gis/scripts/importa_catalog.py              # descarcă din Overpass (~1–3 min)
     python gis/scripts/importa_catalog.py --din-cache  # refolosește ultimul export
     python gis/scripts/importa_catalog.py --doar-repere
+    python gis/scripts/importa_catalog.py --doar-descarcate  # importă acum doar bucățile deja
+                                                             # descărcate; restul la o rulare ulterioară
 
 Date OSM © contribuitorii OpenStreetMap, licența ODbL.
 """
@@ -60,8 +62,8 @@ BUCATI = {
     "istorice": ['nwr["historic"~"^(castle|fort|citadel|fortress|monument|ruins|archaeological_site|city_gate|monastery)$"]["name"](area.ro);',
                  'nwr["historic"="memorial"]["name"]["wikidata"](area.ro);'],
     "religioase": ['nwr["amenity"="place_of_worship"]["name"]["wikidata"](area.ro);'],
-    "natura": ['node["natural"="peak"]["name"]["ele"](if: number(t["ele"]) >= 1800)(area.ro);',
-               'nwr["natural"~"^(waterfall|cave_entrance|beach)$"]["name"](area.ro);',
+    "varfuri": ['node["natural"="peak"]["name"]["ele"](if: number(t["ele"]) >= 1800)(area.ro);'],
+    "natura": ['nwr["natural"~"^(waterfall|cave_entrance|beach)$"]["name"](area.ro);',
                'nwr["boundary"="national_park"]["name"](area.ro);',
                'nwr["leisure"="nature_reserve"]["name"]["wikidata"](area.ro);'],
 }
@@ -119,7 +121,7 @@ def _post_cu_termen(url: str, q: str) -> requests.Response:
     return rezultat["r"]
 
 
-def _descarca_bucata(nume: str, filtre: list[str]) -> str:
+def _descarca_bucata(nume: str, filtre: list[str]) -> str | None:
     q = interogare_overpass(filtre)
     for url in SERVERE:
         gazda = url.split("/")[2]
@@ -141,28 +143,47 @@ def _descarca_bucata(nume: str, filtre: list[str]) -> str:
                 time.sleep(pauza)
                 continue
             break  # eroare de altă natură: trecem la următorul server
-    sys.exit(f"Niciun server Overpass nu a răspuns pentru „{nume}”. Rulează din nou mai târziu: "
-             "bucățile deja descărcate sunt păstrate și nu se mai cer.")
+    return None
 
 
-def descarca() -> str:
+def descarca(doar_descarcate: bool = False) -> str:
     """Descarcă bucățile pe rând; fiecare se păstrează în gis/surse/catalog_partial/, așa că
-    o rulare întreruptă continuă de unde a rămas."""
-    print("Descarc din Overpass, pe bucăți:")
+    o rulare întreruptă continuă de unde a rămas. Cu doar_descarcate=True nu se face nicio
+    cerere: se importă ce există deja, iar bucățile lipsă se adaugă la o rulare ulterioară."""
+    print("Bucăți din Overpass:" if doar_descarcate else "Descarc din Overpass, pe bucăți:")
     PARTIAL.mkdir(parents=True, exist_ok=True)
-    texte = []
+    texte, lipsa = [], []
     for nume, filtre in BUCATI.items():
         f = PARTIAL / f"{nume}.tsv"
         if f.exists():
             print(f"   {nume}: deja descărcată")
+        elif doar_descarcate:
+            print(f"   {nume}: lipsește, o sar")
+            lipsa.append(nume)
+            continue
         else:
-            f.write_text(_descarca_bucata(nume, filtre), encoding="utf-8")
+            text = _descarca_bucata(nume, filtre)
+            if text is None:
+                lipsa.append(nume)
+                continue  # încercăm și bucățile următoare
+            f.write_text(text, encoding="utf-8")
         texte.append(f.read_text(encoding="utf-8"))
+
+    if lipsa and not doar_descarcate:
+        sys.exit(f"Overpass n-a răspuns pentru: {', '.join(lipsa)}. Bucățile descărcate sunt păstrate.\n"
+                 "Rulează din nou mai târziu, sau importă acum ce ai cu --doar-descarcate "
+                 "(bucățile lipsă se adaugă la o rulare ulterioară).")
+    if not texte:
+        sys.exit("Nicio bucată descărcată încă: rulează fără --doar-descarcate.")
+
     antet = texte[0].split("\n", 1)[0]
     corp = "".join(t.split("\n", 1)[1] if "\n" in t else "" for t in texte)
     rezultat = antet + "\n" + corp
-    CACHE.write_text(rezultat, encoding="utf-8")
-    print(f"   gata, salvat în {CACHE.relative_to(ROOT)} (pentru o descărcare nouă șterge {PARTIAL.relative_to(ROOT)}/)")
+    if not lipsa:
+        CACHE.write_text(rezultat, encoding="utf-8")
+        print(f"   gata, salvat în {CACHE.relative_to(ROOT)} (pentru o descărcare nouă șterge {PARTIAL.relative_to(ROOT)}/)")
+    else:
+        print(f"   import parțial, lipsesc: {', '.join(lipsa)}")
     return rezultat
 
 
@@ -205,6 +226,8 @@ def main() -> None:
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     p.add_argument("--din-cache", action="store_true", help=f"folosește {CACHE.relative_to(ROOT)}")
     p.add_argument("--doar-repere", action="store_true", help="importă doar reperele internaționale")
+    p.add_argument("--doar-descarcate", action="store_true",
+                   help="fără cereri Overpass: importă doar bucățile deja descărcate")
     a = p.parse_args()
 
     url = os.getenv("DATABASE_URL")
@@ -219,7 +242,7 @@ def main() -> None:
             sys.exit(f"{CACHE.relative_to(ROOT)} nu există: rulează întâi fără --din-cache")
         osm = citeste_osm(CACHE.read_text(encoding="utf-8"))
     else:
-        osm = citeste_osm(descarca())
+        osm = citeste_osm(descarca(doar_descarcate=a.doar_descarcate))
     repere = citeste_repere()
     print(f"OSM: {len(osm)} elemente · repere internaționale: {len(repere)}")
 

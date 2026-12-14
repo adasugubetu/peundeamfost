@@ -1,0 +1,170 @@
+"""T15 — catalogul de obiective turistice: export Overpass pentru România + repere internaționale.
+
+1. descarcă din Overpass API obiectivele din România (orașe, muzee, castele și cetăți,
+   biserici și mănăstiri cu Wikidata, vârfuri peste 1800 m, cascade, peșteri, plaje,
+   parcuri naționale, monumente, atracții) în format CSV; rezultatul se păstrează în
+   gis/surse/catalog_osm_ro.tsv, deci o rulare repetată poate folosi --din-cache;
+2. încarcă CSV-ul în app.obiective_osm_import și gis/date/repere_internationale.csv
+   (~110 repere din afara României) în app.repere_import;
+3. rulează db/04_import_catalog.sql: categorie după etichetele OSM, eliminarea dublurilor,
+   upsert în app.obiective; țara și județul le pune triggerul din T14.
+
+Utilizare (din rădăcina repo-ului; DATABASE_URL din backend/.env):
+    python gis/scripts/importa_catalog.py              # descarcă din Overpass (~1–3 min)
+    python gis/scripts/importa_catalog.py --din-cache  # refolosește ultimul export
+    python gis/scripts/importa_catalog.py --doar-repere
+
+Date OSM © contribuitorii OpenStreetMap, licența ODbL.
+"""
+from __future__ import annotations
+
+import argparse
+import csv
+import io
+import os
+import sys
+import time
+from pathlib import Path
+
+import psycopg
+import requests
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]
+load_dotenv(ROOT / "backend" / ".env")
+
+CACHE = ROOT / "gis" / "surse" / "catalog_osm_ro.tsv"
+REPERE = ROOT / "gis" / "date" / "repere_internationale.csv"
+SQL_IMPORT = ROOT / "db" / "04_import_catalog.sql"
+
+SERVERE = ["https://overpass-api.de/api/interpreter",
+           "https://overpass.private.coffee/api/interpreter",
+           "https://maps.mail.ru/osm/tools/overpass/api/interpreter"]
+USER_AGENT = "PeUndeAmFost/0.1 (proiect ISI UNSTPB)"
+
+# ordinea coloanelor din CSV = ordinea coloanelor din app.obiective_osm_import
+COLOANE_CSV = ["::type", "::id", "::lat", "::lon", "name", "name:ro", "tourism", "historic", "natural",
+               "amenity", "place", "boundary", "leisure", "castle_type", "wikidata"]
+
+INTEROGARE = """
+[out:csv({coloane}; true; "\\t")][timeout:300];
+area["ISO3166-1"="RO"][admin_level=2]->.ro;
+(
+  node["place"~"^(city|town)$"]["name"](area.ro);
+  nwr["tourism"~"^(museum|attraction|viewpoint)$"]["name"](area.ro);
+  nwr["historic"~"^(castle|fort|citadel|fortress|monument|ruins|archaeological_site|city_gate|monastery)$"]["name"](area.ro);
+  nwr["historic"="memorial"]["name"]["wikidata"](area.ro);
+  nwr["amenity"="place_of_worship"]["name"]["wikidata"](area.ro);
+  node["natural"="peak"]["name"]["ele"](if: number(t["ele"]) >= 1800)(area.ro);
+  nwr["natural"~"^(waterfall|cave_entrance|beach)$"]["name"](area.ro);
+  nwr["boundary"="national_park"]["name"](area.ro);
+  nwr["leisure"="nature_reserve"]["name"]["wikidata"](area.ro);
+);
+out center;
+"""
+
+DDL_IMPORT = """
+set search_path = app, extensions, public;
+drop table if exists app.obiective_osm_import;
+drop table if exists app.repere_import;
+create table app.obiective_osm_import (
+    tip text, osm_id bigint, lat double precision, lon double precision,
+    name text, name_ro text, tourism text, historic text, "natural" text, amenity text,
+    place text, boundary text, leisure text, castle_type text, wikidata text
+);
+create table app.repere_import (nume text, categorie text, lon double precision, lat double precision);
+"""
+
+
+def interogare_overpass() -> str:
+    coloane = ",".join(c if c.startswith("::") else f'"{c}"' for c in COLOANE_CSV)
+    return INTEROGARE.format(coloane=coloane)
+
+
+def descarca() -> str:
+    q = interogare_overpass()
+    for url in SERVERE:
+        print(f"Overpass: {url} …")
+        try:
+            r = requests.post(url, data={"data": q}, timeout=360, headers={"User-Agent": USER_AGENT})
+        except requests.RequestException as e:
+            print(f"   eroare de rețea: {e}")
+            continue
+        if r.status_code == 200 and r.text.startswith("@type"):
+            CACHE.parent.mkdir(parents=True, exist_ok=True)
+            CACHE.write_text(r.text, encoding="utf-8")
+            return r.text
+        print(f"   HTTP {r.status_code}: {r.text[:200]!r}")
+        time.sleep(5)
+    sys.exit("Niciun server Overpass nu a răspuns; încearcă mai târziu sau cu --din-cache.")
+
+
+def citeste_osm(text: str) -> list[tuple]:
+    """CSV-ul Overpass: tab ca separator, prima linie antet, fără ghilimele."""
+    randuri = []
+    linii = text.splitlines()
+    for linie in linii[1:]:
+        campuri = linie.split("\t")
+        if len(campuri) < len(COLOANE_CSV):
+            campuri += [""] * (len(COLOANE_CSV) - len(campuri))
+        tip, osm_id, lat, lon, *etichete = campuri[: len(COLOANE_CSV)]
+        if not osm_id.isdigit() or not lat or not lon:
+            continue
+        randuri.append((tip, int(osm_id), float(lat), float(lon), *[e or None for e in etichete]))
+    return randuri
+
+
+def citeste_repere() -> list[tuple]:
+    with REPERE.open(encoding="utf-8", newline="") as f:
+        return [(r["nume"], r["categorie"], float(r["lon"]), float(r["lat"])) for r in csv.DictReader(f)]
+
+
+def incarca(conn: psycopg.Connection, osm: list[tuple], repere: list[tuple]) -> None:
+    with conn.cursor() as cur:
+        cur.execute(DDL_IMPORT)
+        with cur.copy("copy app.obiective_osm_import from stdin") as cp:
+            for r in osm:
+                cp.write_row(r)
+        with cur.copy("copy app.repere_import from stdin") as cp:
+            for r in repere:
+                cp.write_row(r)
+        cur.execute(SQL_IMPORT.read_text(encoding="utf-8"))
+        # ultimul select din 04: numărul de obiective pe categorii
+        while cur.nextset():
+            pass
+
+
+def main() -> None:
+    p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    p.add_argument("--din-cache", action="store_true", help=f"folosește {CACHE.relative_to(ROOT)}")
+    p.add_argument("--doar-repere", action="store_true", help="importă doar reperele internaționale")
+    a = p.parse_args()
+
+    url = os.getenv("DATABASE_URL")
+    if not url:
+        sys.exit("DATABASE_URL lipsește: copiază backend/.env.example în backend/.env și completează-l")
+
+    t0 = time.time()
+    if a.doar_repere:
+        osm = []
+    elif a.din_cache:
+        if not CACHE.exists():
+            sys.exit(f"{CACHE.relative_to(ROOT)} nu există: rulează întâi fără --din-cache")
+        osm = citeste_osm(CACHE.read_text(encoding="utf-8"))
+    else:
+        osm = citeste_osm(descarca())
+    repere = citeste_repere()
+    print(f"OSM: {len(osm)} elemente · repere internaționale: {len(repere)}")
+
+    with psycopg.connect(url, prepare_threshold=None) as conn:
+        conn.add_notice_handler(lambda d: print("  ", d.message_primary))
+        incarca(conn, osm, repere)
+        conn.commit()
+        for categorie, n in conn.execute(
+                "select categorie::text, count(*) from app.obiective where activ group by 1 order by 2 desc"):
+            print(f"   {categorie:<10} {n}")
+    print(f"Gata în {time.time() - t0:.0f} s.")
+
+
+if __name__ == "__main__":
+    main()

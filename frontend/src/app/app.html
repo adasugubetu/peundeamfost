@@ -1,0 +1,35 @@
+<calcite-shell>
+  <calcite-navigation slot="header" label="Navigare principală">
+    <calcite-navigation-logo
+      slot="logo"
+      heading="PeUndeAmFost"
+      routerLink="/harta"
+    ></calcite-navigation-logo>
+
+    <calcite-menu slot="content-start" label="Secțiuni">
+      @for (legatura of meniu; track legatura.cale) {
+        <calcite-menu-item
+          [routerLink]="legatura.cale"
+          routerLinkActive
+          #activ="routerLinkActive"
+          [active]="activ.isActive"
+          [text]="legatura.text"
+        ></calcite-menu-item>
+      }
+    </calcite-menu>
+
+    <calcite-menu slot="content-end" label="Cont">
+      <calcite-menu-item
+        routerLink="/autentificare"
+        routerLinkActive
+        #activAuth="routerLinkActive"
+        [active]="activAuth.isActive"
+        text="Autentificare"
+      ></calcite-menu-item>
+    </calcite-menu>
+  </calcite-navigation>
+
+  <main class="continut">
+    <router-outlet />
+  </main>
+</calcite-shell>

@@ -1,0 +1,20 @@
+// Stiluri globale.
+
+// Tokenii si fonturile Calcite (culori, spatieri), folositi de toate componentele calcite-*.
+@use '@esri/calcite-components/dist/cdn/main';
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--calcite-font-family);
+  background-color: var(--calcite-color-background);
+  color: var(--calcite-color-text-1);
+}
+
+.pagina {
+  padding: 1.5rem;
+}

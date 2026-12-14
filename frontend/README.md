@@ -1,7 +1,56 @@
-# Frontend – Angular + ArcGIS Maps SDK for JavaScript
+# Frontend - Angular + Calcite + ArcGIS Maps SDK for JavaScript
 
-Aplicația web PeUndeAmFost (responsabil: Mihai Crăciun).
+Aplicatia web PeUndeAmFost (responsabil: Mihai Craciun).
 
-Va conține: harta 2D (`MapView`) cu straturile pin-uri, catalog, țări și județe, globul 3D (`SceneView`), time slider, import din poze (`exifr`), dashboard (Chart.js) și panoul de administrare.
+Va contine: harta 2D (`arcgis-map`) cu straturile pin-uri, catalog, tari si judete, globul 3D
+(`arcgis-scene`), time slider, import din poze (`exifr`), dashboard (Chart.js) si panoul de administrare.
 
-Setup-ul proiectului Angular se face în etapa M1 (task-urile T3–T4).
+## Cerinte
+
+- Node.js `^22.22.3`, `^24.15.0` sau `>=26` (cerinta Angular 22)
+- npm 11
+
+## Rulare locala
+
+```bash
+cd frontend
+npm install
+npm start          # ng serve -> http://localhost:4200
+```
+
+Backend-ul Flask (vezi `../backend/README.md`) ruleaza pe `http://localhost:5000`; CORS-ul lui
+accepta implicit `http://localhost:4200`.
+
+Alte comenzi:
+
+```bash
+npm run build      # build de productie in dist/peundeamfost/
+npm test           # teste unitare (Vitest + jsdom)
+```
+
+## Structura
+
+```
+src/
+  main.ts                 pornirea aplicatiei; importa calcite.ts
+  calcite.ts              inregistrarea componentelor calcite-* folosite
+  styles.scss             stiluri globale + tokenii Calcite
+  environments/
+    environment.ts              productie: apiUrl = /api
+    environment.development.ts  ng serve: apiUrl = http://localhost:5000/api, folosesteMock = true
+  app/
+    app.ts, app.html      shell-ul aplicatiei: bara de navigare + router-outlet
+    app.routes.ts         rutele; fiecare pagina se incarca lazy
+    pages/<pagina>/       cate un folder pe pagina: harta, calatorii, catalog, dashboard,
+                          prieteni, admin, harti-publice, autentificare, despre, pagina-negasita
+```
+
+## Conventii
+
+- Componente standalone, aplicatie zoneless: starea care se schimba dupa apeluri async se tine in `signal()`.
+- Componentele Calcite si ArcGIS sunt web components: componenta Angular care le foloseste are
+  `schemas: [CUSTOM_ELEMENTS_SCHEMA]`, iar elementul se inregistreaza o singura data (`calcite.ts`).
+- Doar componente `arcgis-*`, nu widget-uri (depreciate din ArcGIS 5.0).
+- Secretele (cheia API ArcGIS) nu intra in git.
+- `folosesteMock` din environment: serviciile intorc date de test pana cand endpoint-urile
+  din backend sunt gata (vezi contractul API din documentatie, sectiunea 4.3).

@@ -1,0 +1,9 @@
+@if (!peHarta()) {
+  <header class="antet">
+    <app-logo />
+    <app-navigare [compact]="!ecran.esteDesktop()" />
+  </header>
+}
+<main class="continut" [class.pe-harta]="peHarta()">
+  <router-outlet />
+</main>

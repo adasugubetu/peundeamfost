@@ -1,0 +1,255 @@
+<arcgis-map
+  #elementHarta
+  [map]="harta"
+  [spatialReference]="proiectie"
+  [background]="fundal"
+  [extent]="extindere"
+  [constraints]="constrangeri"
+  [padding]="padding()"
+  popup-disabled
+  label="Harta călătoriilor"
+  (arcgisViewClick)="clickPeHarta($event)"
+  (arcgisViewReadyChange)="hartaGata()"
+></arcgis-map>
+
+@if (selectat() && pozitie(); as p) {
+  <div
+    class="inel"
+    aria-hidden="true"
+    [style.transform]="'translate(' + (p.x - 14) + 'px, ' + (p.y - 14) + 'px)'"
+  ></div>
+}
+
+@if (card(); as c) {
+  <div
+    class="linie-card"
+    aria-hidden="true"
+    [style.left.px]="c.liniaX"
+    [style.top.px]="c.pin.y - 1"
+    [style.width.px]="c.liniaLatime"
+  ></div>
+  <article class="card" [style.left.px]="c.x" [style.top.px]="c.y" aria-live="polite">
+    <button type="button" class="inchide" aria-label="Închide" (click)="inchideCard()">
+      <svg
+        width="16"
+        height="16"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M6 6l12 12M18 6L6 18" />
+      </svg>
+    </button>
+    <span class="eticheta">{{ c.eticheta }}</span>
+    <h2>{{ c.loc.nume }}</h2>
+    @if (c.data) {
+      <span class="data">{{ c.data }}</span>
+    }
+    @if (c.loc.nota) {
+      <p class="nota">„{{ c.loc.nota }}”</p>
+    }
+    <a class="deschide" href="#" (click)="$event.preventDefault()">Deschide locul →</a>
+  </article>
+}
+
+@if (!ecran.esteTelefon()) {
+  <aside class="panou" aria-label="Jurnalul meu">
+    <app-logo />
+    <label class="cautare">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <span class="ascuns-vizual">Caută un loc sau o adresă</span>
+      <input type="search" placeholder="Caută un loc sau o adresă" />
+    </label>
+    <app-panou-jurnal [selectat]="selectat()?.id ?? null" (alege)="alege($event)" />
+  </aside>
+
+  <div class="dreapta-sus">
+    <app-navigare [compact]="!ecran.esteDesktop()" />
+    <div class="actiuni">
+      <button type="button" class="pastila secundar">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          aria-hidden="true"
+        >
+          <rect x="3" y="5" width="18" height="14" rx="2" />
+          <circle cx="9" cy="10" r="1.6" />
+          <path d="M21 16l-5-5-8 8" />
+        </svg>
+        Importă poze
+      </button>
+      <button type="button" class="pastila principal">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2.2"
+          aria-hidden="true"
+        >
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+        Adaugă loc
+      </button>
+    </div>
+  </div>
+
+  <div class="controale" role="toolbar" aria-label="Controale hartă">
+    <button type="button" aria-label="Apropie" (click)="zoom(1)">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+    <button type="button" aria-label="Depărtează" (click)="zoom(-1)">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <path d="M5 12h14" />
+      </svg>
+    </button>
+    <button type="button" aria-label="Înapoi la România" (click)="acasa()">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <path d="M4 11l8-7 8 7v9h-5v-6H9v6H4z" />
+      </svg>
+    </button>
+    <button type="button" aria-label="Straturi">
+      <svg
+        width="20"
+        height="20"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8"
+        aria-hidden="true"
+      >
+        <path d="M12 3l9 5-9 5-9-5 9-5z" />
+        <path d="M3 13l9 5 9-5" />
+      </svg>
+    </button>
+    <button
+      type="button"
+      class="text"
+      [attr.aria-pressed]="vedere() === '3d'"
+      aria-label="Vedere 3D"
+      (click)="vedere.set(vedere() === '2d' ? '3d' : '2d')"
+    >
+      3D
+    </button>
+  </div>
+
+  @if (ecran.esteDesktop()) {
+    <dl class="legenda" aria-label="Legendă">
+      <div>
+        <dt><span class="mostra judet"></span></dt>
+        <dd>Județ văzut</dd>
+      </div>
+      <div>
+        <dt><span class="mostra loc"></span></dt>
+        <dd>Loc vizitat</dd>
+      </div>
+      <div>
+        <dt><span class="mostra dorinta"></span></dt>
+        <dd>Vreau să merg</dd>
+      </div>
+    </dl>
+  }
+
+  <app-player-calatorie
+    class="player"
+    [calatorie]="calatorie"
+    [opriri]="opriri"
+    [curent]="selectat()?.id ?? null"
+    (alege)="alege($event)"
+  />
+} @else {
+  <div class="sus-telefon">
+    <label class="cautare plutitoare">
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        aria-hidden="true"
+      >
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-3.5-3.5" />
+      </svg>
+      <span class="ascuns-vizual">Caută un loc sau o adresă</span>
+      <input type="search" placeholder="Caută un loc sau o adresă" />
+    </label>
+    <app-navigare [compact]="true" />
+  </div>
+
+  @if (stareFoaie() !== 'tot') {
+    <button
+      type="button"
+      class="fab"
+      aria-label="Adaugă loc"
+      [style.bottom.px]="inaltimeFoaie() + 16"
+    >
+      <svg
+        width="22"
+        height="22"
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2.2"
+        aria-hidden="true"
+      >
+        <path d="M12 5v14M5 12h14" />
+      </svg>
+    </button>
+  }
+
+  <app-foaie-jos [(stare)]="stareFoaie" (inaltimeOprita)="inaltimeFoaie.set($event)">
+    <div class="foaie-continut">
+      <app-panou-jurnal
+        [compact]="true"
+        [selectat]="selectat()?.id ?? null"
+        (alege)="alege($event)"
+      />
+    </div>
+  </app-foaie-jos>
+}

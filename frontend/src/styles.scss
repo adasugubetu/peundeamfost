@@ -1,0 +1,92 @@
+// Stiluri globale: tema "atlas / jurnal" (referinte/design-ui.md) peste tokenii Calcite.
+
+@use '@esri/calcite-components/dist/cdn/main';
+@use '@fontsource/source-sans-3/400.css' as source-sans-400;
+@use '@fontsource/source-sans-3/600.css' as source-sans-600;
+@use '@fontsource/fraunces/600.css' as fraunces-600;
+
+:root {
+  color-scheme: light;
+
+  --pua-hartie: #f4efe6;
+  --pua-suprafata: #fbf8f2;
+  --pua-cerneala: #2b2622;
+  --pua-text-secundar: #5e554c;
+  --pua-text-tertiar: #857a6e;
+  --pua-accent: #b5532c;
+  --pua-accent-inchis: #9a4422;
+  --pua-vizitat: #2f5d50;
+  --pua-dorinta: #c98a2b;
+  --pua-dorinta-text: #8c5e14;
+  --pua-linie: #e4dccf;
+  --pua-font-titlu: 'Fraunces', Georgia, serif;
+  --pua-umbra: 0 2px 8px rgb(43 38 34 / 12%);
+  --pua-umbra-plutitor: 0 8px 32px rgb(43 38 34 / 14%);
+
+  --calcite-font-family: 'Source Sans 3', system-ui, sans-serif;
+  --calcite-color-brand: var(--pua-accent);
+  --calcite-color-brand-hover: var(--pua-accent-inchis);
+  --calcite-color-brand-press: var(--pua-accent-inchis);
+  --calcite-color-brand-underline: rgb(181 83 44 / 40%);
+  --calcite-color-background: var(--pua-hartie);
+  --calcite-color-foreground-1: var(--pua-suprafata);
+  --calcite-color-foreground-2: var(--pua-hartie);
+  --calcite-color-foreground-3: var(--pua-linie);
+  --calcite-color-text-1: var(--pua-cerneala);
+  --calcite-color-text-2: var(--pua-text-secundar);
+  // text-3 apare si la text mic (placeholder, descrieri): tertiarul nu are contrast destul
+  --calcite-color-text-3: var(--pua-text-secundar);
+  --calcite-color-text-link: var(--pua-accent-inchis);
+  --calcite-color-border-1: var(--pua-linie);
+  --calcite-color-border-2: var(--pua-linie);
+  --calcite-color-border-3: var(--pua-linie);
+  --calcite-color-border-input: var(--pua-text-tertiar);
+  --calcite-corner-radius: var(--calcite-corner-radius-sm);
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: var(--calcite-font-family);
+  font-size: 16px;
+  background-color: var(--calcite-color-background);
+  color: var(--calcite-color-text-1);
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--pua-font-titlu);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+}
+
+h1 {
+  font-size: 28px;
+}
+
+h2 {
+  font-size: 20px;
+}
+
+a {
+  color: var(--pua-accent-inchis);
+}
+
+.pagina {
+  padding: 24px;
+}
+
+.ascuns-vizual {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

@@ -1,0 +1,100 @@
+.bara {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pastila {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px;
+  background: var(--pua-suprafata);
+  border-radius: 999px;
+  box-shadow: var(--pua-umbra-plutitor);
+
+  a {
+    padding: 8px 14px;
+    border-radius: 999px;
+    color: var(--pua-cerneala);
+    text-decoration: none;
+    font-size: 15px;
+    transition: background-color 150ms ease;
+
+    &:hover {
+      background: var(--pua-hartie);
+    }
+
+    &.activ {
+      background: var(--pua-cerneala);
+      color: var(--pua-suprafata);
+      font-weight: 600;
+    }
+  }
+}
+
+.cont {
+  position: relative;
+}
+
+.buton-meniu {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pua-suprafata);
+  color: var(--pua-cerneala);
+  box-shadow: var(--pua-umbra-plutitor);
+  cursor: pointer;
+
+  &.compact {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+.meniu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  z-index: 10;
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  padding: 8px;
+  background: var(--pua-suprafata);
+  border-radius: 12px;
+  box-shadow: var(--pua-umbra-plutitor);
+
+  a {
+    padding: 10px 12px;
+    border-radius: 8px;
+    color: var(--pua-cerneala);
+    text-decoration: none;
+    font-size: 15px;
+
+    &:hover {
+      background: var(--pua-hartie);
+    }
+
+    &.activ {
+      font-weight: 600;
+      color: var(--pua-accent-inchis);
+    }
+  }
+
+  hr {
+    width: 100%;
+    margin: 4px 0;
+    border: 0;
+    border-top: 1px solid var(--pua-linie);
+  }
+}
+
+a:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--pua-accent);
+  outline-offset: 2px;
+}

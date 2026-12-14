@@ -23,13 +23,18 @@ export class PanouJurnal {
   protected readonly procent = computed(() => Math.round((this.s().judete / TOTAL_JUDETE) * 100));
   protected readonly tabCurent = computed(() => TABURI.find((t) => t.id === this.tab())!);
   protected readonly dorinte = this.jurnal.dorinte;
+  protected readonly stare = this.jurnal.stare;
+
+  protected reincarca(): void {
+    void this.jurnal.incarca();
+  }
 
   protected readonly locuri = computed(() =>
     [...this.jurnal.locuri()]
       .sort((a, b) => (b.data_vizita ?? '').localeCompare(a.data_vizita ?? ''))
       .map((l) => ({
         loc: l,
-        meta: [l.judet ?? l.cod_tara, ETICHETE_CATEGORII[l.categorie], formatData(l.data_vizita)]
+        meta: [l.judet ?? l.tara, ETICHETE_CATEGORII[l.categorie], formatData(l.data_vizita)]
           .filter(Boolean)
           .join(' · '),
         stele: stele(l.rating),

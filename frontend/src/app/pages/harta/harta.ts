@@ -33,6 +33,10 @@ import { PanouStraturi } from './panou-straturi';
 import { PlayerCalatorie } from './player-calatorie';
 import {
   creeazaFundal,
+  graficeDorinte,
+  graficeLocuri,
+  graficeTraseu,
+  inlocuiesteSursa,
   rendererJudete,
   rendererTari,
   stratDorinte,
@@ -92,14 +96,21 @@ export class Harta {
   private readonly jurnal = inject(Jurnal);
   private readonly elementHarta = viewChild<ElementRef<ArcgisMap>>('elementHarta');
 
-  protected readonly calatorie = this.jurnal.calatorii()[0];
-  protected readonly opriri = this.jurnal.opriri(this.calatorie.id);
+  protected readonly stareJurnal = this.jurnal.stare;
+  // player-ul arata prima calatorie (cea mai recenta) care are macar doua opriri
+  protected readonly calatorie = computed(
+    () => this.jurnal.calatorii().find((c) => this.jurnal.opriri(c.id).length > 1) ?? null,
+  );
+  protected readonly opriri = computed(() => {
+    const c = this.calatorie();
+    return c ? this.jurnal.opriri(c.id) : [];
+  });
 
   private readonly tari = stratTari();
   private readonly judete = stratJudete();
-  private readonly traseu = stratTraseu(this.opriri);
-  private readonly dorinte = stratDorinte(this.jurnal.dorinte());
-  private readonly locuri = stratLocuri(this.jurnal.locuri());
+  private readonly traseu = stratTraseu();
+  private readonly dorinte = stratDorinte();
+  private readonly locuri = stratLocuri();
 
   protected readonly harta = new ArcGISMap({
     layers: [this.tari, this.judete, stratGranitaRomania(), this.traseu, this.dorinte, this.locuri],
@@ -149,7 +160,7 @@ export class Harta {
     const laStanga = p.x + DISTANTA_CARD + LATIME_CARD > latimeEcran - 80;
     return {
       loc,
-      eticheta: [ETICHETE_CATEGORII[loc.categorie], loc.judet ?? loc.cod_tara].join(' · '),
+      eticheta: [ETICHETE_CATEGORII[loc.categorie], loc.judet ?? loc.tara].join(' · '),
       data: formatData(loc.data_vizita),
       x: laStanga ? p.x - DISTANTA_CARD - LATIME_CARD : p.x + DISTANTA_CARD,
       y: p.y,
@@ -163,6 +174,13 @@ export class Harta {
 
   constructor() {
     effect(() => this.aplicaStraturi(this.straturi()));
+    effect(() => void inlocuiesteSursa(this.locuri, graficeLocuri(this.jurnal.locuri())));
+    effect(() => void inlocuiesteSursa(this.dorinte, graficeDorinte(this.jurnal.dorinte())));
+    effect(() => {
+      const id = this.calatorie()?.id;
+      const opriri = this.opriri();
+      void this.deseneazaTraseu(id, opriri);
+    });
     inject(DestroyRef).onDestroy(() => {
       this.urmarire?.remove();
       this.opresteAlunecarea();
@@ -282,6 +300,24 @@ export class Harta {
       this.fundalAplicat = s.fundal;
     }
     localStorage.setItem(CHEIE_STRATURI, JSON.stringify(s));
+  }
+
+  private traseuCerut = 0;
+
+  private async deseneazaTraseu(id: number | undefined, opriri: Loc[]): Promise<void> {
+    const cerere = ++this.traseuCerut;
+    let linii: number[][][] = [];
+    if (id !== undefined) {
+      try {
+        linii = await this.jurnal.traseu(id);
+      } catch {
+        linii = [opriri.map((l) => [l.lon, l.lat])];
+      }
+    }
+    if (cerere === this.traseuCerut) {
+      this.traseu.removeAll();
+      this.traseu.addMany(graficeTraseu(linii));
+    }
   }
 
   protected comutaPanouStraturi(): void {

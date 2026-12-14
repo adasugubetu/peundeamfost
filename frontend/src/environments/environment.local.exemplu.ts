@@ -2,6 +2,6 @@
 export const environment = {
   production: false,
   apiUrl: 'http://localhost:5000/api',
-  folosesteMock: true,
+  folosesteMock: false,
   cheieArcgis: 'CHEIA_TA_ARCGIS',
 };

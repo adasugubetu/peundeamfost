@@ -196,6 +196,31 @@
   }
 }
 
+.incarcare {
+  margin: 0;
+  padding: 16px 0;
+  font-size: 15px;
+  color: var(--pua-text-secundar);
+}
+
+.reincearca {
+  margin-top: 16px;
+  height: 36px;
+  padding: 0 16px;
+  border: 1px solid var(--pua-linie);
+  border-radius: 999px;
+  background: var(--pua-suprafata);
+  color: var(--pua-cerneala);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--pua-hartie);
+  }
+}
+
 button:focus-visible {
   outline: 2px solid var(--pua-accent);
   outline-offset: 2px;

@@ -1,8 +1,15 @@
+import { provideHttpClient } from '@angular/common/http';
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { distantaKm } from './geo';
-import { Jurnal } from './jurnal';
+import { Jurnal, ordineTraseu } from './jurnal';
+import { Loc } from './modele';
 
 describe('Jurnal', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({ providers: [provideHttpClient(), provideRouter([])] }),
+  );
+
   it('numara judetele si tarile vizitate o singura data', () => {
     const jurnal = TestBed.inject(Jurnal);
     jurnal.locuri.set([
@@ -15,8 +22,9 @@ describe('Jurnal', () => {
         data_vizita: null,
         calatorie_id: null,
         ordine: null,
-        cod_tara: 'RO',
-        cod_judet: 'RO-BV',
+        tara_cod: 'ROU',
+        tara: 'România',
+        judet_cod: 'RO-BV',
         judet: 'Brașov',
         lon: 25,
         lat: 45,
@@ -30,8 +38,9 @@ describe('Jurnal', () => {
         data_vizita: null,
         calatorie_id: null,
         ordine: null,
-        cod_tara: 'RO',
-        cod_judet: 'RO-BV',
+        tara_cod: 'ROU',
+        tara: 'România',
+        judet_cod: 'RO-BV',
         judet: 'Brașov',
         lon: 25.1,
         lat: 45,
@@ -45,8 +54,9 @@ describe('Jurnal', () => {
         data_vizita: null,
         calatorie_id: null,
         ordine: null,
-        cod_tara: 'HU',
-        cod_judet: null,
+        tara_cod: 'HUN',
+        tara: 'Ungaria',
+        judet_cod: null,
         judet: null,
         lon: 19,
         lat: 47,
@@ -55,10 +65,17 @@ describe('Jurnal', () => {
     expect(jurnal.statistici()).toMatchObject({ judete: 1, tari: 2, locuri: 3 });
   });
 
-  it('intoarce opririle unei calatorii in ordine', () => {
-    const jurnal = TestBed.inject(Jurnal);
-    const ordine = jurnal.opriri(1).map((l) => l.ordine);
-    expect(ordine).toEqual([...ordine].sort((a, b) => (a ?? 0) - (b ?? 0)));
+  it('ordoneaza opririle ca backend-ul: data, ordinea manuala, apoi id', () => {
+    const l = (id: number, data_vizita: string | null, ordine: number | null) =>
+      ({ id, data_vizita, ordine }) as Loc;
+    const opriri = [
+      l(5, null, null),
+      l(4, '2026-07-13', null),
+      l(3, '2026-07-12', 2),
+      l(2, '2026-07-12', 1),
+      l(1, '2026-07-13', null),
+    ];
+    expect(opriri.sort(ordineTraseu).map((o) => o.id)).toEqual([2, 3, 1, 4, 5]);
   });
 });
 

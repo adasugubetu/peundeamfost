@@ -1,7 +1,7 @@
 <div class="bara">
-  @if (!compact()) {
+  @if (!compact() && sectiuni().length) {
     <nav class="pastila" aria-label="Navigare principală">
-      @for (s of sectiuni; track s.cale) {
+      @for (s of sectiuni(); track s.cale) {
         <a [routerLink]="s.cale" routerLinkActive="activ" ariaCurrentWhenActive="page">{{
           s.text
         }}</a>
@@ -49,8 +49,15 @@
 
     @if (deschis()) {
       <nav class="meniu" aria-label="Meniu">
-        @if (compact()) {
-          @for (s of sectiuni; track s.cale) {
+        @if (sesiune.utilizator(); as u) {
+          <div class="cine">
+            <span class="nume">{{ u.nume_afisat }}</span>
+            <span class="email">{{ u.email }}</span>
+          </div>
+          <hr />
+        }
+        @if (compact() && sectiuni().length) {
+          @for (s of sectiuni(); track s.cale) {
             <a
               [routerLink]="s.cale"
               routerLinkActive="activ"
@@ -61,7 +68,7 @@
           }
           <hr />
         }
-        @for (s of cont; track s.cale) {
+        @for (s of cont(); track s.cale) {
           <a
             [routerLink]="s.cale"
             routerLinkActive="activ"
@@ -69,6 +76,10 @@
             (click)="deschis.set(false)"
             >{{ s.text }}</a
           >
+        }
+        @if (sesiune.autentificat()) {
+          <hr />
+          <button type="button" class="iesi" (click)="iesi()">Ieși din cont</button>
         }
       </nav>
     }

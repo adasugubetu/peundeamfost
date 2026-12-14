@@ -85,6 +85,39 @@
     }
   }
 
+  .iesi {
+    padding: 10px 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--pua-cerneala);
+    font: inherit;
+    font-size: 15px;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--pua-hartie);
+    }
+  }
+
+  .cine {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 8px 12px;
+
+    .nume {
+      font-weight: 600;
+    }
+
+    .email {
+      font-size: 14px;
+      color: var(--pua-text-secundar);
+      overflow-wrap: anywhere;
+    }
+  }
+
   hr {
     width: 100%;
     margin: 4px 0;

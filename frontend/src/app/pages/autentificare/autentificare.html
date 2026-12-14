@@ -1,0 +1,103 @@
+<section class="autentificare">
+  <h1>{{ contNou() ? 'Cont nou' : 'Intră în cont' }}</h1>
+  <p class="intro">
+    @if (contNou()) {
+      Harta ta rămâne privată până alegi tu altfel.
+    } @else {
+      Locurile, călătoriile și județele văzute te așteaptă pe hartă.
+    }
+  </p>
+
+  @if (motiv() === 'expirat') {
+    <p class="aviz" role="status">
+      Sesiunea a expirat. Intră din nou ca să continui de unde ai rămas.
+    </p>
+  } @else if (motiv() === 'blocat') {
+    <p class="aviz" role="status">Contul a fost blocat de un administrator.</p>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="trimite()" novalidate>
+    @if (contNou()) {
+      <div class="camp">
+        <label for="nume">Numele afișat</label>
+        <input
+          id="nume"
+          type="text"
+          formControlName="nume_afisat"
+          autocomplete="nickname"
+          maxlength="50"
+          [attr.aria-invalid]="eroareCamp('nume_afisat') ? 'true' : null"
+          [attr.aria-describedby]="eroareCamp('nume_afisat') ? 'eroare-nume' : 'ajutor-nume'"
+        />
+        @if (eroareCamp('nume_afisat'); as m) {
+          <span class="eroare-camp" id="eroare-nume">{{ m }}</span>
+        } @else {
+          <span class="ajutor" id="ajutor-nume">Așa te văd prietenii.</span>
+        }
+      </div>
+    }
+
+    <div class="camp">
+      <label for="email">Email</label>
+      <input
+        id="email"
+        type="email"
+        formControlName="email"
+        autocomplete="email"
+        [attr.aria-invalid]="eroareCamp('email') ? 'true' : null"
+        [attr.aria-describedby]="eroareCamp('email') ? 'eroare-email' : null"
+      />
+      @if (eroareCamp('email'); as m) {
+        <span class="eroare-camp" id="eroare-email">{{ m }}</span>
+      }
+    </div>
+
+    <div class="camp">
+      <label for="parola">Parola</label>
+      <input
+        id="parola"
+        type="password"
+        formControlName="parola"
+        [attr.autocomplete]="contNou() ? 'new-password' : 'current-password'"
+        [attr.aria-invalid]="eroareCamp('parola') ? 'true' : null"
+        [attr.aria-describedby]="
+          eroareCamp('parola') ? 'eroare-parola' : contNou() ? 'ajutor-parola' : null
+        "
+      />
+      @if (eroareCamp('parola'); as m) {
+        <span class="eroare-camp" id="eroare-parola">{{ m }}</span>
+      } @else if (contNou()) {
+        <span class="ajutor" id="ajutor-parola">Minimum {{ parolaMin }} caractere.</span>
+      }
+    </div>
+
+    @if (eroare(); as m) {
+      <p class="eroare" role="alert">{{ m }}</p>
+    }
+
+    <button type="submit" class="principal" [disabled]="seTrimite()">
+      @if (seTrimite()) {
+        Se verifică…
+      } @else {
+        {{ contNou() ? 'Creează contul' : 'Intră în cont' }}
+      }
+    </button>
+  </form>
+
+  <p class="schimba">
+    @if (contNou()) {
+      Ai deja cont?
+      <a routerLink="/autentificare" [queryParams]="{ inapoi: inapoi() }" (click)="schimbaMod()"
+        >Intră în cont</a
+      >
+    } @else {
+      Nu ai cont?
+      <a
+        routerLink="/autentificare"
+        [queryParams]="{ mod: 'cont-nou', inapoi: inapoi() }"
+        (click)="schimbaMod()"
+        >Creează unul</a
+      >
+    }
+  </p>
+</section>

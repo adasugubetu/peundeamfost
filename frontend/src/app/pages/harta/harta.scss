@@ -160,6 +160,14 @@ arcgis-map {
   }
 }
 
+.straturi {
+  position: absolute;
+  right: 76px;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 2;
+}
+
 .legenda {
   position: absolute;
   left: 424px;
@@ -186,30 +194,6 @@ arcgis-map {
 
   dd {
     margin: 0;
-  }
-}
-
-.mostra {
-  box-sizing: border-box;
-  width: 12px;
-  height: 12px;
-  border-radius: 50%;
-
-  &.judet {
-    width: 14px;
-    height: 14px;
-    border-radius: 3px;
-    background: var(--pua-vizitat);
-  }
-
-  &.loc {
-    background: var(--pua-accent);
-    border: 2px solid var(--pua-suprafata);
-    box-shadow: 0 0 0 1px var(--pua-accent);
-  }
-
-  &.dorinta {
-    border: 2px solid var(--pua-dorinta-text);
   }
 }
 

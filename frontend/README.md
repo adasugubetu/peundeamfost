@@ -18,7 +18,7 @@ npm install
 npm start          # ng serve -> http://localhost:4200
 ```
 
-Backend-ul Flask (vezi `../backend/README.md`) ruleaza pe `http://localhost:5000`; CORS-ul lui
+Backend-ul Flask (vezi `../backend/README.md`) ruleaza pe `http://127.0.0.1:5000` (nu `localhost`: pe macOS, `localhost:5000` e prins de AirPlay Receiver și răspunde 403); CORS-ul lui
 accepta implicit `http://localhost:4200`.
 
 Alte comenzi:
@@ -37,7 +37,7 @@ src/
   styles.scss             stiluri globale + tokenii Calcite
   environments/
     environment.ts              productie: apiUrl = /api
-    environment.development.ts  ng serve: apiUrl = http://localhost:5000/api, folosesteMock = true
+    environment.development.ts  ng serve: apiUrl = http://127.0.0.1:5000/api, folosesteMock = false
   app/
     app.ts, app.html      shell-ul aplicatiei: bara de navigare + router-outlet
     app.routes.ts         rutele; fiecare pagina se incarca lazy

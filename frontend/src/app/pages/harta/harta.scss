@@ -376,3 +376,77 @@ a:focus-visible {
     transition: none;
   }
 }
+
+:host(.alege-punct) arcgis-map {
+  cursor: crosshair;
+}
+
+app-formular-loc {
+  flex: 1;
+}
+
+.mesaj {
+  margin: 0;
+  max-width: 320px;
+
+  span {
+    display: block;
+    padding: 10px 16px;
+    border-left: 3px solid var(--pua-vizitat);
+    border-radius: 8px;
+    background: var(--pua-suprafata);
+    box-shadow: var(--pua-umbra-plutitor);
+    font-size: 15px;
+    line-height: 1.4;
+    animation: apare-mesaj 200ms ease-out;
+  }
+
+  &.telefon {
+    position: absolute;
+    top: 72px;
+    left: 12px;
+    right: 12px;
+    max-width: none;
+  }
+}
+
+@keyframes apare-mesaj {
+  from {
+    opacity: 0;
+    transform: translateY(-4px);
+  }
+}
+
+.indiciu {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 44px;
+  padding: 4px 4px 4px 16px;
+  box-sizing: border-box;
+  border-radius: 10px;
+  background: var(--pua-cerneala);
+  color: var(--pua-suprafata);
+  box-shadow: var(--pua-umbra-plutitor);
+  font-size: 15px;
+
+  button {
+    flex: none;
+    height: 36px;
+    padding: 0 14px;
+    border: 0;
+    border-radius: 999px;
+    background: var(--pua-suprafata);
+    color: var(--pua-cerneala);
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+  }
+}
+
+.pastila.principal[aria-pressed='true'] {
+  background: var(--pua-accent-inchis);
+  box-shadow: 0 0 0 3px rgb(181 83 44 / 25%);
+}

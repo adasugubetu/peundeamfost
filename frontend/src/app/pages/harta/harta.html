@@ -55,25 +55,34 @@
 }
 
 @if (!ecran.esteTelefon()) {
-  <aside class="panou" aria-label="Jurnalul meu">
+  <aside class="panou" [attr.aria-label]="adaugare() ? 'Loc nou' : 'Jurnalul meu'">
     <app-logo />
-    <label class="cautare">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="M20 20l-3.5-3.5" />
-      </svg>
-      <span class="ascuns-vizual">Caută un loc sau o adresă</span>
-      <input type="search" placeholder="Caută un loc sau o adresă" />
-    </label>
-    <app-panou-jurnal [selectat]="selectat()?.id ?? null" (alege)="alege($event)" />
+    @if (adaugare()) {
+      <app-formular-loc
+        [punct]="punctNou()"
+        (salvat)="locSalvat($event)"
+        (anuleaza)="opresteAdaugare()"
+        (centru)="folosesteCentrul()"
+      />
+    } @else {
+      <label class="cautare">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <span class="ascuns-vizual">Caută un loc sau o adresă</span>
+        <input type="search" placeholder="Caută un loc sau o adresă" />
+      </label>
+      <app-panou-jurnal [selectat]="selectat()?.id ?? null" (alege)="alege($event)" />
+    }
   </aside>
 
   <div class="dreapta-sus">
@@ -95,7 +104,13 @@
         </svg>
         Importă poze
       </button>
-      <button type="button" class="pastila principal">
+      <button
+        #butonAdauga
+        type="button"
+        class="pastila principal"
+        [attr.aria-pressed]="adaugare()"
+        (click)="adaugare() ? opresteAdaugare() : incepeAdaugare()"
+      >
         <svg
           width="18"
           height="18"
@@ -110,6 +125,11 @@
         Adaugă loc
       </button>
     </div>
+    <p class="mesaj" role="status">
+      @if (mesaj(); as m) {
+        <span>{{ m }}</span>
+      }
+    </p>
   </div>
 
   <div class="controale" role="toolbar" aria-label="Controale hartă">
@@ -207,7 +227,7 @@
     </dl>
   }
 
-  @if (calatorie(); as c) {
+  @if (adaugare() ? null : calatorie(); as c) {
     <app-player-calatorie
       class="player"
       [calatorie]="c"
@@ -218,30 +238,44 @@
   }
 } @else {
   <div class="sus-telefon">
-    <label class="cautare plutitoare">
-      <svg
-        width="18"
-        height="18"
-        viewBox="0 0 24 24"
-        fill="none"
-        stroke="currentColor"
-        stroke-width="2"
-        aria-hidden="true"
-      >
-        <circle cx="11" cy="11" r="7" />
-        <path d="M20 20l-3.5-3.5" />
-      </svg>
-      <span class="ascuns-vizual">Caută un loc sau o adresă</span>
-      <input type="search" placeholder="Caută un loc sau o adresă" />
-    </label>
-    <app-navigare [compact]="true" />
+    @if (adaugare() && !punctNou()) {
+      <div class="indiciu">
+        <span>Apasă pe hartă locul unde ai fost.</span>
+        <button type="button" (click)="opresteAdaugare()">Anulează</button>
+      </div>
+    } @else {
+      <label class="cautare plutitoare">
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          aria-hidden="true"
+        >
+          <circle cx="11" cy="11" r="7" />
+          <path d="M20 20l-3.5-3.5" />
+        </svg>
+        <span class="ascuns-vizual">Caută un loc sau o adresă</span>
+        <input type="search" placeholder="Caută un loc sau o adresă" />
+      </label>
+      <app-navigare [compact]="true" />
+    }
   </div>
+  <p class="mesaj telefon" role="status">
+    @if (mesaj(); as m) {
+      <span>{{ m }}</span>
+    }
+  </p>
 
-  @if (stareFoaie() !== 'tot') {
+  @if (stareFoaie() !== 'tot' && !adaugare()) {
     <button
+      #butonAdauga
       type="button"
       class="fab"
       aria-label="Adaugă loc"
+      (click)="incepeAdaugare()"
       [style.bottom.px]="inaltimeFoaie() + 16"
     >
       <svg
@@ -260,11 +294,20 @@
 
   <app-foaie-jos [(stare)]="stareFoaie" (inaltimeOprita)="inaltimeFoaie.set($event)">
     <div class="foaie-continut">
-      <app-panou-jurnal
-        [compact]="true"
-        [selectat]="selectat()?.id ?? null"
-        (alege)="alege($event)"
-      />
+      @if (adaugare() && punctNou()) {
+        <app-formular-loc
+          [compact]="true"
+          [punct]="punctNou()"
+          (salvat)="locSalvat($event)"
+          (anuleaza)="opresteAdaugare()"
+        />
+      } @else {
+        <app-panou-jurnal
+          [compact]="true"
+          [selectat]="selectat()?.id ?? null"
+          (alege)="alege($event)"
+        />
+      }
     </div>
   </app-foaie-jos>
 }

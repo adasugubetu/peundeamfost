@@ -1,4 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { provideRouter } from '@angular/router';
 import { distantaKm } from './geo';
@@ -76,6 +77,47 @@ describe('Jurnal', () => {
       l(1, '2026-07-13', null),
     ];
     expect(opriri.sort(ordineTraseu).map((o) => o.id)).toEqual([2, 3, 1, 4, 5]);
+  });
+});
+
+describe('Jurnal.adaugaLoc', () => {
+  beforeEach(() =>
+    TestBed.configureTestingModule({
+      providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
+    }),
+  );
+
+  it('trimite locul cu sursa click si il pune in jurnal cu judetul din raspuns', async () => {
+    const jurnal = TestBed.inject(Jurnal);
+    const http = TestBed.inject(HttpTestingController);
+    const nou = {
+      nume: 'Cetatea Rupea',
+      categorie: 'castel' as const,
+      lon: 25.22,
+      lat: 46.04,
+      nota: null,
+      rating: 4,
+      data_vizita: '2026-07-14',
+      calatorie_id: null,
+    };
+    const promis = jurnal.adaugaLoc(nou);
+    const cerere = http.expectOne((r) => r.method === 'POST' && r.url.endsWith('/locatii'));
+    expect(cerere.request.body).toEqual({ ...nou, sursa: 'click' });
+    cerere.flush({
+      locatie: {
+        ...nou,
+        id: 42,
+        ordine: null,
+        tara_cod: 'ROU',
+        tara: 'România',
+        judet_cod: 'RO-BV',
+        judet: 'Brașov',
+      },
+    });
+    const loc = await promis;
+    expect(loc.judet).toBe('Brașov');
+    expect(jurnal.locuri().map((l) => l.id)).toContain(42);
+    expect(jurnal.vizitate().judete).toContain('RO-BV');
   });
 });
 

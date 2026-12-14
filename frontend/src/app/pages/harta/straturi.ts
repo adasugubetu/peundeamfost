@@ -173,6 +173,36 @@ export function stratLocuri(): FeatureLayer {
   );
 }
 
+export function stratLocNou(): GraphicsLayer {
+  return new GraphicsLayer({ title: 'Loc nou', listMode: 'hide' });
+}
+
+// punctul ales inainte de salvare: pin-ul obisnuit, cu un halou care il deosebeste
+export function graficeLocNou(punct: { lon: number; lat: number } | null): Graphic[] {
+  if (!punct) {
+    return [];
+  }
+  const geometrie = { type: 'point' as const, longitude: punct.lon, latitude: punct.lat };
+  return [
+    new Graphic({
+      geometry: geometrie,
+      symbol: new SimpleMarkerSymbol({
+        size: 30,
+        color: CULORI.halouNou,
+        outline: { color: CULORI.accent, width: 1.5 },
+      }),
+    }),
+    new Graphic({
+      geometry: geometrie,
+      symbol: new SimpleMarkerSymbol({
+        size: 14,
+        color: CULORI.accent,
+        outline: { color: CULORI.suprafata, width: 2 },
+      }),
+    }),
+  ];
+}
+
 export const graficeLocuri = (locuri: Loc[]): Graphic[] =>
   locuri.map(
     (l) =>

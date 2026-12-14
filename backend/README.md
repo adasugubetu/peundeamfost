@@ -51,6 +51,23 @@ Pentru o eroare, din orice rută: `raise ApiError("VALIDARE", "Date invalide", 4
 - JWT HS256 cu `sub` (id), `rol`, `ver` (= `versiune_token`), valabil `JWT_ORE_VALABILITATE` ore (implicit 8). Frontend-ul poate citi `rol` din token pentru meniu, dar serverul verifică rolul și blocarea în BD la fiecare cerere.
 - Parolă: 8 caractere – 72 de octeți (limita bcrypt), cost 12. Conturile noi au rolul `user`; un admin se face din SQL: `update app.utilizatori set rol = 'admin' where email = '...';`
 
+## Locații / pin-uri (T16)
+
+Toate cer token; fiecare utilizator vede și modifică doar locațiile lui (altfel 404).
+
+| Metodă | Rută | Ce face |
+| --- | --- | --- |
+| GET | `/api/locatii?calatorie_id=&categorie=&tara=ROU` | `{locatii: [...]}` cu `lon`, `lat`, `tara`, `tara_cod`, `judet`, `judet_cod` |
+| GET | `/api/locatii/geojson` (aceleași filtre) | `FeatureCollection` (`application/geo+json`), direct pentru `GeoJSONLayer` în ArcGIS |
+| GET | `/api/locatii/vizitate` | `{tari: [{cod_iso3, nume_ro, nr_locuri}], judete: [{cod_iso, nume, regiune, nr_locuri}]}` pentru colorarea straturilor |
+| GET | `/api/locatii/<id>` | `{locatie}` |
+| POST | `/api/locatii` | `{nume, categorie, lon, lat, sursa, nota?, rating?, data_vizita?, calatorie_id?, ordine?}` → 201 |
+| POST | `/api/locatii` | `{sursa: "catalog", obiectiv_id, rating?, ...}` → 201: „Am fost”; nume / categorie / poziție vin din catalog, obiectivul iese din „Vreau să merg”; a doua oară → 409 |
+| PATCH | `/api/locatii/<id>` | orice câmp de mai sus (`lon` + `lat` împreună); `null` șterge `nota` / `rating` / `data_vizita` |
+| DELETE | `/api/locatii/<id>` | 204 |
+
+`categorie`: `oras, natura, varf, castel, monument, muzeu, religios, plaja, restaurant, cazare, altele` · `sursa`: `click, cautare, foto, catalog` · `rating` 1–5 · `data_vizita` `YYYY-MM-DD`, nu în viitor. Țara și județul nu se trimit: le calculează triggerul din T14.
+
 Într-un blueprint:
 ```python
 from ..securitate import autentificat, doar_admin, utilizator_curent

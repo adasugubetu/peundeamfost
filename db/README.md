@@ -5,6 +5,7 @@
 | `00_setup_supabase.sql` | T4 | verifică PostgreSQL ≥ 15, extensiile `postgis` și `citext`, schema `app` fără acces pentru `anon` / `authenticated` |
 | `01_schema.sql` | T5 | cele 11 tabele, ENUM `categorie_loc`, CHECK / UNIQUE / FK cu ON DELETE, indecși GiST, RLS activ fără politici |
 | `02_import_teritorii.sql` | T7 | din tabelele de import în `app.tari` / `app.judete` (ST_MakeValid, ST_Multi), verificarea celor 42 de județe |
+| `03_tara_judet.sql` | T14 | funcția `app.determina_tara_judet` + triggerele care completează `tara_id` / `judet_id` pe `locatii` și `obiective` |
 
 Toate scripturile sunt idempotente (se pot rula din nou).
 
@@ -45,6 +46,15 @@ ogr2ogr -f PostgreSQL PG:"$DATABASE_URL" gis/date/judete_ro.geojson -nln app.jud
 psql "$DATABASE_URL" -f db/02_import_teritorii.sql
 ```
 
+## 4. Țara și județul automat (T14)
+
+SQL Editor → rulează `03_tara_judet.sql` (după importul teritoriilor). La final afișează un test: Cluj-Napoca → ROU / RO-CJ, Paris → FRA, un punct pe mare lângă Mamaia → ROU / RO-CT, Atlantic → nimic.
+
+- Punct-în-poligon cu `ST_Intersects` pe indexul GiST; la poligoane suprapuse câștigă cel mai mic (Vatican, nu Italia).
+- Dacă punctul nu cade în niciun poligon (plajă, țărm, insulă mică), se ia cel mai apropiat poligon la cel mult **25 km** (țară) / **10 km** (județ).
+- Județul se caută doar când țara e România.
+- Triggerele rulează la `INSERT` și la `UPDATE OF geom`, deci backend-ul nu trimite niciodată `tara_id` / `judet_id`.
+
 ## Urmează (M2)
 
-`app.determina_tara_judet` + triggerul `trg_locatii_tara_judet` (T14), importul catalogului Overpass (T15), vederile `v_tari_vizitate` / `v_judete_vizitate` (T20).
+Importul catalogului Overpass (T15), vederile `v_tari_vizitate` / `v_judete_vizitate` (T20).

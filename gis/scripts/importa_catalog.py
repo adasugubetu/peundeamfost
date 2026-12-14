@@ -34,6 +34,7 @@ ROOT = Path(__file__).resolve().parents[2]
 load_dotenv(ROOT / "backend" / ".env")
 
 CACHE = ROOT / "gis" / "surse" / "catalog_osm_ro.tsv"
+PARTIAL = ROOT / "gis" / "surse" / "catalog_partial"
 REPERE = ROOT / "gis" / "date" / "repere_internationale.csv"
 SQL_IMPORT = ROOT / "db" / "04_import_catalog.sql"
 
@@ -48,22 +49,20 @@ USER_AGENT = "PeUndeAmFost/0.1 (proiect ISI UNSTPB)"
 COLOANE_CSV = ["::type", "::id", "::lat", "::lon", "name", "name:ro", "tourism", "historic", "natural",
                "amenity", "place", "boundary", "leisure", "castle_type", "wikidata"]
 
-INTEROGARE = """
-[out:csv({coloane}; true; "\\t")][timeout:300];
-area["ISO3166-1"="RO"][admin_level=2]->.ro;
-(
-  node["place"~"^(city|town)$"]["name"](area.ro);
-  nwr["tourism"~"^(museum|attraction|viewpoint)$"]["name"](area.ro);
-  nwr["historic"~"^(castle|fort|citadel|fortress|monument|ruins|archaeological_site|city_gate|monastery)$"]["name"](area.ro);
-  nwr["historic"="memorial"]["name"]["wikidata"](area.ro);
-  nwr["amenity"="place_of_worship"]["name"]["wikidata"](area.ro);
-  node["natural"="peak"]["name"]["ele"](if: number(t["ele"]) >= 1800)(area.ro);
-  nwr["natural"~"^(waterfall|cave_entrance|beach)$"]["name"](area.ro);
-  nwr["boundary"="national_park"]["name"](area.ro);
-  nwr["leisure"="nature_reserve"]["name"]["wikidata"](area.ro);
-);
-out center;
-"""
+# Interogarea e împărțită în bucăți mici: un server Overpass aglomerat le acceptă mai repede
+# (programează cererile după timeout-ul declarat), iar o bucată căzută se reia singură.
+ANTET = '[out:csv({coloane}; true; "\\t")][timeout:120];\narea["ISO3166-1"="RO"][admin_level=2]->.ro;\n'
+BUCATI = {
+    "orase": ['node["place"~"^(city|town)$"]["name"](area.ro);'],
+    "muzee-atractii": ['nwr["tourism"~"^(museum|attraction|viewpoint)$"]["name"](area.ro);'],
+    "istorice": ['nwr["historic"~"^(castle|fort|citadel|fortress|monument|ruins|archaeological_site|city_gate|monastery)$"]["name"](area.ro);',
+                 'nwr["historic"="memorial"]["name"]["wikidata"](area.ro);'],
+    "religioase": ['nwr["amenity"="place_of_worship"]["name"]["wikidata"](area.ro);'],
+    "natura": ['node["natural"="peak"]["name"]["ele"](if: number(t["ele"]) >= 1800)(area.ro);',
+               'nwr["natural"~"^(waterfall|cave_entrance|beach)$"]["name"](area.ro);',
+               'nwr["boundary"="national_park"]["name"](area.ro);',
+               'nwr["leisure"="nature_reserve"]["name"]["wikidata"](area.ro);'],
+}
 
 DDL_IMPORT = """
 set search_path = app, extensions, public;
@@ -78,9 +77,9 @@ create table app.repere_import (nume text, categorie text, lon double precision,
 """
 
 
-def interogare_overpass() -> str:
+def interogare_overpass(filtre: list[str]) -> str:
     coloane = ",".join(c if c.startswith("::") else f'"{c}"' for c in COLOANE_CSV)
-    return INTEROGARE.format(coloane=coloane)
+    return ANTET.format(coloane=coloane) + "(\n" + "\n".join("  " + f for f in filtre) + "\n);\nout center;\n"
 
 
 def _mesaj_eroare(text: str) -> str:
@@ -94,30 +93,52 @@ def _mesaj_eroare(text: str) -> str:
     return (curat or " ".join(text.split()))[:400]
 
 
-def descarca() -> str:
-    q = interogare_overpass()
+def _descarca_bucata(nume: str, filtre: list[str]) -> str:
+    q = interogare_overpass(filtre)
     for url in SERVERE:
+        gazda = url.split("/")[2]
         for incercare in range(1, INCERCARI_PE_SERVER + 1):
-            print(f"Overpass: {url} (încercarea {incercare}) … poate dura câteva minute")
+            print(f"   {nume}: {gazda}, încercarea {incercare} …", end=" ", flush=True)
             t0 = time.time()
             try:
-                r = requests.post(url, data={"data": q}, timeout=(15, 330), headers={"User-Agent": USER_AGENT})
+                # max 10 s pentru conectare și 150 s pentru răspuns: un server blocat nu mai ține scriptul pe loc
+                r = requests.post(url, data={"data": q}, timeout=(10, 150), headers={"User-Agent": USER_AGENT})
             except requests.RequestException as e:
-                print(f"   eroare de rețea după {time.time() - t0:.0f} s: {e.__class__.__name__}")
+                print(f"fără răspuns după {time.time() - t0:.0f} s ({e.__class__.__name__})")
                 break
             if r.status_code == 200 and r.text.startswith("@type"):
-                CACHE.parent.mkdir(parents=True, exist_ok=True)
-                CACHE.write_text(r.text, encoding="utf-8")
-                print(f"   OK în {time.time() - t0:.0f} s, salvat în {CACHE.relative_to(ROOT)}")
+                print(f"{max(r.text.count(chr(10)) - 1, 0)} elemente în {time.time() - t0:.0f} s")
                 return r.text
-            print(f"   HTTP {r.status_code}: {_mesaj_eroare(r.text)}")
+            print(f"HTTP {r.status_code}: {_mesaj_eroare(r.text)}")
             if r.status_code in (429, 502, 503, 504) and incercare < INCERCARI_PE_SERVER:
-                pauza = 30 * incercare
+                pauza = 20 * incercare
                 print(f"   server ocupat, reîncerc peste {pauza} s")
                 time.sleep(pauza)
                 continue
             break  # eroare de altă natură: trecem la următorul server
-    sys.exit("Niciun server Overpass nu a răspuns; încearcă mai târziu sau cu --din-cache.")
+    sys.exit(f"Niciun server Overpass nu a răspuns pentru „{nume}”. Rulează din nou mai târziu: "
+             "bucățile deja descărcate sunt păstrate și nu se mai cer.")
+
+
+def descarca() -> str:
+    """Descarcă bucățile pe rând; fiecare se păstrează în gis/surse/catalog_partial/, așa că
+    o rulare întreruptă continuă de unde a rămas."""
+    print("Descarc din Overpass, pe bucăți:")
+    PARTIAL.mkdir(parents=True, exist_ok=True)
+    texte = []
+    for nume, filtre in BUCATI.items():
+        f = PARTIAL / f"{nume}.tsv"
+        if f.exists():
+            print(f"   {nume}: deja descărcată")
+        else:
+            f.write_text(_descarca_bucata(nume, filtre), encoding="utf-8")
+        texte.append(f.read_text(encoding="utf-8"))
+    antet = texte[0].split("\n", 1)[0]
+    corp = "".join(t.split("\n", 1)[1] if "\n" in t else "" for t in texte)
+    rezultat = antet + "\n" + corp
+    CACHE.write_text(rezultat, encoding="utf-8")
+    print(f"   gata, salvat în {CACHE.relative_to(ROOT)} (pentru o descărcare nouă șterge {PARTIAL.relative_to(ROOT)}/)")
+    return rezultat
 
 
 def citeste_osm(text: str) -> list[tuple]:

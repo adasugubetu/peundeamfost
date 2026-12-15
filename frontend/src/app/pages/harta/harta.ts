@@ -11,12 +11,15 @@ import {
   viewChild,
 } from '@angular/core';
 import ArcGISMap from '@arcgis/core/Map';
+import Ground from '@arcgis/core/Ground';
+import Viewpoint from '@arcgis/core/Viewpoint';
 import { watch } from '@arcgis/core/core/reactiveUtils';
 import Extent from '@arcgis/core/geometry/Extent';
 import Point from '@arcgis/core/geometry/Point';
 import SpatialReference from '@arcgis/core/geometry/SpatialReference';
 import ColorBackground from '@arcgis/core/webmap/background/ColorBackground';
 import type { ArcgisMap } from '@arcgis/map-components/components/arcgis-map';
+import type { ArcgisScene } from '@arcgis/map-components/components/arcgis-scene';
 import { environment } from '../../../environments/environment';
 import { Jurnal } from '../../date/jurnal';
 import { ETICHETE_CATEGORII, Loc } from '../../date/modele';
@@ -76,10 +79,16 @@ const LEGENDA: readonly { cheie: StratComutabil; text: string }[] = [
   { cheie: 'dorinte', text: 'Vreau să merg' },
 ];
 
+type ElementVedere = ArcgisMap | ArcgisScene;
+
 interface PozitieEcran {
   x: number;
   y: number;
 }
+
+// Pe glob scara e cea reala a terenului; in 2D (Web Mercator) totul e marit cu 1 / cos(lat).
+// Ca la comutare sa ramana aceeasi zona pe ecran, scara se converteste in centrul vederii.
+const factorMercator = (centru: Point) => Math.cos(((centru.latitude ?? 0) * Math.PI) / 180);
 
 const cubicInOut = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 
@@ -98,6 +107,7 @@ export class Harta {
   protected readonly ecran = inject(StareEcran);
   private readonly jurnal = inject(Jurnal);
   private readonly elementHarta = viewChild<ElementRef<ArcgisMap>>('elementHarta');
+  private readonly elementGlob = viewChild<ElementRef<ArcgisScene>>('elementGlob');
 
   protected readonly stareJurnal = this.jurnal.stare;
   // player-ul arata prima calatorie (cea mai recenta) care are macar doua opriri
@@ -126,11 +136,19 @@ export class Harta {
       this.locuri,
       this.locNou,
     ],
+    // in 3D, fara basemap, globul are culoarea marii; in 2D ground-ul e ignorat
+    ground: new Ground({ surfaceColor: CULORI.mare }),
   });
   protected readonly fundal = new ColorBackground({ color: CULORI.mare });
   protected readonly proiectie = SpatialReference.WebMercator;
   protected readonly extindere = ROMANIA;
   protected readonly constrangeri = { minZoom: 3, maxZoom: 18, rotationEnabled: false };
+  protected readonly mediuGlob = {
+    background: { type: 'color' as const, color: CULORI.hartie },
+    starsEnabled: false,
+    atmosphereEnabled: false,
+    lighting: { type: 'virtual' as const },
+  };
 
   protected readonly stareFoaie = signal<StareFoaie>('ascuns');
   protected readonly inaltimeFoaie = signal(INALTIME_ASCUNS);
@@ -141,6 +159,10 @@ export class Harta {
   protected readonly inMiscare = signal(false);
   private cadru: number | null = null;
   protected readonly vedere = signal<'2d' | '3d'>('2d');
+  // globul se creeaza la prima trecere in 3D, apoi ramane in pagina (ascuns in 2D)
+  protected readonly globPornit = signal(false);
+  protected readonly globSeIncarca = signal(false);
+  protected punctPornireGlob: Viewpoint | undefined;
 
   protected readonly adaugare = signal(false);
   protected readonly punctNou = signal<PunctGeo | null>(null);
@@ -174,21 +196,30 @@ export class Harta {
     if (!loc || !p || this.inMiscare() || this.ecran.esteTelefon()) {
       return null;
     }
-    const latimeEcran = this.elementHarta()?.nativeElement.clientWidth ?? 0;
-    const laStanga = p.x + DISTANTA_CARD + LATIME_CARD > latimeEcran - 80;
+    const latimeEcran = this.vedereActiva()?.clientWidth ?? 0;
+    // langa pin, in dreapta sau in stanga; daca nu incape nicaieri, in zona libera dintre
+    // panoul jurnalului si controalele hartii
+    const minX = this.padding().left;
+    const maxX = latimeEcran - 80 - LATIME_CARD;
+    const dreapta = p.x + DISTANTA_CARD;
+    const stanga = p.x - DISTANTA_CARD - LATIME_CARD;
+    const x =
+      dreapta <= maxX ? dreapta : stanga >= minX ? stanga : Math.max(minX, Math.min(dreapta, maxX));
+    const cardLaDreapta = x >= p.x;
+    const liniaX = cardLaDreapta ? p.x + 14 : x + LATIME_CARD;
     return {
       loc,
       eticheta: [ETICHETE_CATEGORII[loc.categorie], loc.judet ?? loc.tara].join(' · '),
       data: formatData(loc.data_vizita),
-      x: laStanga ? p.x - DISTANTA_CARD - LATIME_CARD : p.x + DISTANTA_CARD,
+      x,
       y: p.y,
-      liniaX: laStanga ? p.x - DISTANTA_CARD : p.x + 14,
-      liniaLatime: DISTANTA_CARD - 14,
+      liniaX,
+      liniaLatime: Math.max(0, cardLaDreapta ? x - liniaX : p.x - 14 - liniaX),
       pin: p,
     };
   });
 
-  private urmarire: { remove(): void } | null = null;
+  private readonly urmariri: { remove(): void }[] = [];
 
   constructor() {
     effect(() => this.aplicaStraturi(this.straturi()));
@@ -204,7 +235,7 @@ export class Harta {
       void this.deseneazaTraseu(id, opriri);
     });
     inject(DestroyRef).onDestroy(() => {
-      this.urmarire?.remove();
+      this.urmariri.forEach((u) => u.remove());
       this.opresteAlunecarea();
       if (this.cronometruMesaj) {
         clearTimeout(this.cronometruMesaj);
@@ -212,22 +243,81 @@ export class Harta {
     });
   }
 
+  private vedereActiva(): ElementVedere | undefined {
+    return (this.vedere() === '3d' ? this.elementGlob() : this.elementHarta())?.nativeElement;
+  }
+
   // inelul si cardul urmaresc pin-ul la fiecare cadru, si in timpul animatiilor goTo
-  protected hartaGata(): void {
-    const view = this.elementHarta()?.nativeElement.view;
-    if (!view || this.urmarire) {
+  protected vederePregatita(element: ElementVedere): void {
+    const view = element.view;
+    if (!view || !element.ready) {
       return;
     }
-    this.urmarire = watch(
-      () => view.extent,
-      () => this.actualizeazaPozitie(),
+    // pe glob extent-ul se recalculeaza scump la fiecare cadru; camera e doar citita
+    const urmarit = 'camera' in view ? (): unknown => view.camera : (): unknown => view.extent;
+    this.urmariri.push(
+      watch(urmarit, () => {
+        if (this.punctInel()) {
+          this.actualizeazaPozitie();
+        }
+      }),
     );
+  }
+
+  protected async comutaVedere(): Promise<void> {
+    const activa = this.vedereActiva();
+    const centru = activa?.view?.center?.clone();
+    const scara = activa?.viewpoint?.scale;
+    if (this.vedere() === '3d') {
+      const harta = this.elementHarta()?.nativeElement;
+      if (harta && centru && scara) {
+        harta.viewpoint = new Viewpoint({
+          targetGeometry: centru,
+          scale: scara / factorMercator(centru),
+        });
+      }
+      this.vedere.set('2d');
+      this.actualizeazaPozitie();
+      return;
+    }
+    const tinta =
+      centru && scara
+        ? new Viewpoint({ targetGeometry: centru, scale: scara * factorMercator(centru) })
+        : undefined;
+    if (!this.globPornit()) {
+      this.globSeIncarca.set(true);
+      try {
+        await import('@arcgis/map-components/components/arcgis-scene');
+      } catch {
+        this.globSeIncarca.set(false);
+        this.arataMesaj('Nu am putut încărca globul. Verifică conexiunea și încearcă din nou.');
+        return;
+      }
+      this.punctPornireGlob = tinta;
+      this.globPornit.set(true);
+    } else if (tinta) {
+      const glob = this.elementGlob()?.nativeElement;
+      if (glob) {
+        glob.viewpoint = tinta;
+      }
+    }
+    this.vedere.set('3d');
+    this.actualizeazaPozitie();
+  }
+
+  protected globGata(element: ElementVedere): void {
+    this.globSeIncarca.set(false);
+    if (element.ready && this.punctPornireGlob) {
+      element.viewpoint = this.punctPornireGlob;
+    }
+    this.vederePregatita(element);
+    this.actualizeazaPozitie();
   }
 
   protected alege(loc: Loc): void {
     this.selectat.set(loc);
     this.alunecaInel(loc);
-    const harta = this.elementHarta()?.nativeElement;
+    const harta = this.vedereActiva();
     if (!harta) {
       return;
     }
@@ -285,7 +375,7 @@ export class Harta {
   }
 
   protected async clickPeHarta(e: CustomEvent): Promise<void> {
-    const harta = this.elementHarta()?.nativeElement;
+    const harta = this.vedereActiva();
     if (!harta) {
       return;
     }
@@ -312,7 +402,7 @@ export class Harta {
 
   protected actualizeazaPozitie(): void {
     const punct = this.punctInel();
-    const harta = this.elementHarta()?.nativeElement;
+    const harta = this.vedereActiva();
     if (!punct || !harta?.view) {
       this.pozitie.set(null);
       return;
@@ -373,7 +463,7 @@ export class Harta {
   }
 
   protected folosesteCentrul(): void {
-    const centru = this.elementHarta()?.nativeElement.view?.center;
+    const centru = this.vedereActiva()?.view?.center;
     if (centru?.longitude != null && centru.latitude != null) {
       this.punctNou.set({ lon: centru.longitude, lat: centru.latitude });
     }
@@ -419,15 +509,15 @@ export class Harta {
   }
 
   protected zoom(pas: number): void {
-    const harta = this.elementHarta()?.nativeElement;
+    const harta = this.vedereActiva();
     if (harta) {
       void harta.goTo({ zoom: harta.zoom + pas }, { duration: 250 }).catch(() => undefined);
     }
   }
 
   protected acasa(): void {
-    void this.elementHarta()
-      ?.nativeElement.goTo(ROMANIA, { duration: 400 })
+    void this.vedereActiva()
+      ?.goTo(ROMANIA, { duration: 400 })
       .catch(() => undefined);
   }
 }

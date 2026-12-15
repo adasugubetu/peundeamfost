@@ -1,6 +1,7 @@
 // Culorile hartii (referinte/design-ui.md); ArcGIS nu citeste variabile CSS, deci stau si aici.
 export const CULORI = {
   mare: '#D6DFDA',
+  hartie: '#F4EFE6',
   vecin: '#EAE3D5',
   vecinLinie: '#D3C8B5',
   romania: '#F8F4EC',

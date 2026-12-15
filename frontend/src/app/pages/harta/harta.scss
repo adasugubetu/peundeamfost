@@ -6,9 +6,14 @@
   background: #d6dfda;
 }
 
-arcgis-map {
+arcgis-map,
+arcgis-scene {
   position: absolute;
   inset: 0;
+
+  &.ascunsa {
+    display: none;
+  }
 }
 
 .panou {
@@ -156,6 +161,11 @@ arcgis-map {
     &[aria-pressed='true'] {
       background: var(--pua-cerneala);
       color: var(--pua-suprafata);
+    }
+
+    &[aria-busy='true'] {
+      cursor: progress;
+      color: var(--pua-text-secundar);
     }
   }
 }

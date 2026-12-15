@@ -6,11 +6,28 @@
   [extent]="extindere"
   [constraints]="constrangeri"
   [padding]="padding()"
+  [class.ascunsa]="vedere() === '3d'"
   popup-disabled
   label="Harta călătoriilor"
   (arcgisViewClick)="clickPeHarta($event)"
-  (arcgisViewReadyChange)="hartaGata()"
+  (arcgisViewReadyChange)="vederePregatita(elementHarta)"
 ></arcgis-map>
+
+@if (globPornit()) {
+  <arcgis-scene
+    #elementGlob
+    [map]="harta"
+    [spatialReference]="proiectie"
+    [viewpoint]="punctPornireGlob"
+    [environment]="mediuGlob"
+    [padding]="padding()"
+    [class.ascunsa]="vedere() === '2d'"
+    popup-disabled
+    label="Globul călătoriilor"
+    (arcgisViewClick)="clickPeHarta($event)"
+    (arcgisViewReadyChange)="globGata(elementGlob)"
+  ></arcgis-scene>
+}
 
 @if (selectat() && pozitie(); as p) {
   <div
@@ -198,8 +215,11 @@
       type="button"
       class="text"
       [attr.aria-pressed]="vedere() === '3d'"
-      aria-label="Vedere 3D"
-      (click)="vedere.set(vedere() === '2d' ? '3d' : '2d')"
+      [attr.aria-busy]="globSeIncarca()"
+      [disabled]="globSeIncarca()"
+      aria-label="Vedere 3D (glob)"
+      title="Vedere 3D (glob)"
+      (click)="comutaVedere()"
     >
       3D
     </button>

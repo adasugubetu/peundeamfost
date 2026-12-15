@@ -32,6 +32,12 @@
 
 <fieldset>
   <legend>Fundal</legend>
+  @if (peGlob()) {
+    <p class="nota">
+      Pe glob se folosește mereu Atlas, ca zoom-ul să meargă fluid. Fundalul ales aici e pentru
+      harta 2D.
+    </p>
+  }
   @for (f of fundaluri; track f.fel) {
     @let indisponibil = f.cereCheie && !areCheie();
     <label class="rand fundal" [class.indisponibil]="indisponibil">

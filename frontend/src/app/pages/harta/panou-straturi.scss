@@ -118,6 +118,13 @@ legend {
   }
 }
 
+.nota {
+  margin: 0 0 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--pua-text-secundar);
+}
+
 @keyframes apare {
   from {
     opacity: 0;

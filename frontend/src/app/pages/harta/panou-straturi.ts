@@ -14,6 +14,7 @@ import { FelFundal, FUNDALURI, StareStraturi, StratComutabil, STRATURI } from '.
 export class PanouStraturi {
   readonly stare = input.required<StareStraturi>();
   readonly areCheie = input(false);
+  readonly peGlob = input(false);
   readonly schimba = output<StareStraturi>();
   readonly inchide = output<void>();
 

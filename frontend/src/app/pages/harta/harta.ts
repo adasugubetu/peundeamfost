@@ -72,10 +72,21 @@ const LATIME_CARD = 260;
 const DURATA_ZBOR_MS = 1100;
 const CHEIE_STRATURI = 'pua.straturi';
 const DURATA_MESAJ_MS = 5000;
-// rotita pe glob: scara se dubleaza / injumatateste la deltaY = 100 (cam un clic de rotita)
-const PAS_ROTITA = 2;
+// in evenimentele ArcGIS un clic de rotita are deltaY = 60 (in browser 100)
+const DELTA_CLIC = 60;
+const DELTA_MAXIM_PE_CADRU = 1.5 * DELTA_CLIC;
 const DURATA_ROTITA_MS = 200;
-const SCARA_GLOB = { min: 1500, max: 120_000_000 };
+// scarile Web Mercator pentru nivelurile 3 (lumea intreaga), 7 (o tara) si 18 (strada)
+const SCARA_2D = { min: 73_957_191, max: 2257 };
+const SCARA_APROPIERE = 4_622_324;
+// ~700 km altitudine = Romania pe tot ecranul; scarile rotitei se potrivesc cu altitudinile
+const ALTITUDINE_GLOB = { min: 700_000, max: 25_000_000 };
+const SCARA_GLOB = { min: 2_300_000, max: 85_000_000 };
+// rotita: de cate ori se schimba scara la un clic; in 2D bland, pe glob rapid
+const ROTITA = {
+  '2d': { pas: 1.3, scara: { min: SCARA_2D.max, max: SCARA_2D.min } },
+  '3d': { pas: 2, scara: SCARA_GLOB },
+} as const;
 
 const LEGENDA: readonly { cheie: StratComutabil; text: string }[] = [
   { cheie: 'judete', text: 'Județ văzut' },
@@ -146,7 +157,18 @@ export class Harta {
   protected readonly fundal = new ColorBackground({ color: CULORI.mare });
   protected readonly proiectie = SpatialReference.WebMercator;
   protected readonly extindere = ROMANIA;
-  protected readonly constrangeri = { minZoom: 3, maxZoom: 18, rotationEnabled: false };
+  // pe scara, nu pe zoom: fara fundal cu tile-uri (Atlas) nu exista niveluri de zoom si minZoom e ignorat
+  protected readonly constrangeri = {
+    minScale: SCARA_2D.min,
+    maxScale: SCARA_2D.max,
+    rotationEnabled: false,
+    // fara salt la nivelul intreg: altfel pasul bland al rotitei devine x2 cu un fundal cu tile-uri
+    snapToZoom: false,
+  };
+  // globul e vederea de ansamblu: zoom pana la nivelul Romaniei, detaliile sunt in 2D
+  protected readonly constrangeriGlob = {
+    altitude: { min: ALTITUDINE_GLOB.min, max: ALTITUDINE_GLOB.max },
+  };
   protected readonly mediuGlob = {
     background: { type: 'color' as const, color: CULORI.hartie },
     starsEnabled: false,
@@ -226,7 +248,7 @@ export class Harta {
   private readonly urmariri: { remove(): void }[] = [];
 
   constructor() {
-    effect(() => this.aplicaStraturi(this.straturi()));
+    effect(() => this.aplicaStraturi(this.straturi(), this.vedere()));
     effect(() => void inlocuiesteSursa(this.locuri, graficeLocuri(this.jurnal.locuri())));
     effect(() => void inlocuiesteSursa(this.dorinte, graficeDorinte(this.jurnal.dorinte())));
     effect(() => {
@@ -261,7 +283,7 @@ export class Harta {
       return;
     }
     // pe glob extent-ul se recalculeaza scump la fiecare cadru; camera e doar citita
-    const urmarit = 'camera' in view ? (): unknown => view.camera : (): unknown => view.extent;
+    const urmarit = view.type === '3d' ? (): unknown => view.camera : (): unknown => view.extent;
     this.urmariri.push(
       watch(urmarit, () => {
         if (this.punctInel()) {
@@ -269,16 +291,15 @@ export class Harta {
         }
       }),
     );
-    // SceneView face zoom-ul la rotita cu inertie si pare lent; aici merge direct, ca in 2D
-    if ('camera' in view) {
-      this.urmariri.push(
-        view.on('mouse-wheel', (e) => {
-          e.stopPropagation();
-          e.native.preventDefault();
-          this.adunaRotita(element as ArcgisScene, e);
-        }),
-      );
-    }
+    // zoom-ul la rotita e al nostru in ambele vederi: bland in 2D, rapid pe glob, fara inertie
+    const fel = view.type;
+    this.urmariri.push(
+      view.on('mouse-wheel', (e) => {
+        e.stopPropagation();
+        e.native.preventDefault();
+        this.adunaRotita(element, fel, e);
+      }),
+    );
   }
 
   private tintaRotita: { scara: number; centru: Point; cand: number } | null = null;
@@ -286,7 +307,11 @@ export class Harta {
   private cadruRotita: number | null = null;
 
   // un mouse trimite zeci de evenimente pe secunda: se aduna si se aplica o data pe cadru
-  private adunaRotita(glob: ArcgisScene, e: { x: number; y: number; deltaY: number }): void {
+  private adunaRotita(
+    element: ElementVedere,
+    fel: '2d' | '3d',
+    e: { x: number; y: number; deltaY: number },
+  ): void {
     const r = this.rotitaAdunata;
     this.rotitaAdunata = { x: e.x, y: e.y, deltaY: (r?.deltaY ?? 0) + e.deltaY };
     if (this.cadruRotita !== null) {
@@ -297,13 +322,25 @@ export class Harta {
       const adunat = this.rotitaAdunata;
       this.rotitaAdunata = null;
       if (adunat && adunat.deltaY !== 0) {
-        this.zoomRotitaGlob(glob, adunat);
+        const deltaY = Math.max(
+          -DELTA_MAXIM_PE_CADRU,
+          Math.min(DELTA_MAXIM_PE_CADRU, adunat.deltaY),
+        );
+        this.zoomRotita(element, fel, { ...adunat, deltaY });
       }
     });
   }
 
-  private zoomRotitaGlob(glob: ArcgisScene, e: { x: number; y: number; deltaY: number }): void {
-    const view = glob.view;
+  private zoomRotita(
+    element: ElementVedere,
+    fel: '2d' | '3d',
+    e: { x: number; y: number; deltaY: number },
+  ): void {
+    const view = element.view;
+    if (!view?.center) {
+      return;
+    }
+    const { pas, scara: limite } = ROTITA[fel];
     const acum = performance.now();
     // evenimentele rapide se aduna pe tinta anterioara, nu pe pozitia din mijlocul animatiei
     const tinta =
@@ -311,23 +348,21 @@ export class Harta {
         ? this.tintaRotita
         : { scara: view.scale, centru: view.center.clone() };
     const scara = Math.min(
-      SCARA_GLOB.max,
-      Math.max(SCARA_GLOB.min, tinta.scara * PAS_ROTITA ** (e.deltaY / 100)),
+      limite.max,
+      Math.max(limite.min, tinta.scara * pas ** (e.deltaY / DELTA_CLIC)),
     );
     const factor = scara / tinta.scara;
+    // punctul de sub cursor ramane pe loc (in coordonatele hartii, Web Mercator)
     const sub = view.toMap({ x: e.x, y: e.y });
-    const lon0 = tinta.centru.longitude ?? 0;
-    const lat0 = tinta.centru.latitude ?? 0;
-    // punctul de sub cursor ramane pe loc
-    const centru =
-      sub?.longitude != null && sub.latitude != null
-        ? new Point({
-            longitude: sub.longitude + (lon0 - sub.longitude) * factor,
-            latitude: Math.max(-85, Math.min(85, sub.latitude + (lat0 - sub.latitude) * factor)),
-          })
-        : tinta.centru;
+    const centru = sub
+      ? new Point({
+          x: sub.x + (tinta.centru.x - sub.x) * factor,
+          y: sub.y + (tinta.centru.y - sub.y) * factor,
+          spatialReference: view.spatialReference,
+        })
+      : tinta.centru;
     this.tintaRotita = { scara, centru, cand: acum };
-    void view
+    void element
       .goTo({ center: centru, scale: scara }, { duration: DURATA_ROTITA_MS, easing: 'ease-out' })
       .catch(() => undefined);
   }
@@ -390,10 +425,11 @@ export class Harta {
       return;
     }
     const punct = new Point({ longitude: loc.lon, latitude: loc.lat });
-    const departe = (harta.zoom ?? 0) < 7;
+    const scara = harta.view?.scale ?? SCARA_APROPIERE;
+    const departe = scara > SCARA_APROPIERE;
     void harta
       .goTo(
-        { target: punct, zoom: departe ? 7 : harta.zoom },
+        { target: punct, scale: departe ? SCARA_APROPIERE : scara },
         { duration: DURATA_ZBOR_MS, easing: 'cubic-in-out' },
       )
       .catch(() => undefined);
@@ -479,18 +515,20 @@ export class Harta {
     this.pozitie.set(p ? { x: p.x, y: p.y } : null);
   }
 
-  private aplicaStraturi(s: StareStraturi): void {
+  // pe glob fundalul e mereu Atlas: un fundal cu tile-uri se reincarca la fiecare zoom si sacadeaza
+  private aplicaStraturi(s: StareStraturi, vedere: '2d' | '3d'): void {
     const vizitate = this.jurnal.vizitate();
-    const peFundal = s.fundal !== 'atlas';
+    const fundal: FelFundal = vedere === '3d' ? 'atlas' : s.fundal;
+    const peFundal = fundal !== 'atlas';
     this.locuri.visible = s.locuri;
     this.dorinte.visible = s.dorinte;
     this.traseu.visible = s.traseu;
     this.tari.renderer = rendererTari(s.tari ? vizitate.tari : [], peFundal);
     this.judete.renderer = rendererJudete(s.judete ? vizitate.judete : [], peFundal);
     this.judete.effect = peFundal ? null : UMBRA_ROMANIA;
-    if (s.fundal !== this.fundalAplicat) {
-      this.harta.basemap = creeazaFundal(s.fundal);
-      this.fundalAplicat = s.fundal;
+    if (fundal !== this.fundalAplicat) {
+      this.harta.basemap = creeazaFundal(fundal);
+      this.fundalAplicat = fundal;
     }
     localStorage.setItem(CHEIE_STRATURI, JSON.stringify(s));
   }
@@ -579,7 +617,8 @@ export class Harta {
   protected zoom(pas: number): void {
     const harta = this.vedereActiva();
     if (harta) {
-      void harta.goTo({ zoom: harta.zoom + pas }, { duration: 250 }).catch(() => undefined);
+      const scara = (harta.view?.scale ?? 0) / 2 ** pas;
+      void harta.goTo({ scale: scara }, { duration: 250 }).catch(() => undefined);
     }
   }
 

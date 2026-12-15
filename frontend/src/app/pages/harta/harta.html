@@ -21,6 +21,7 @@
     [viewpoint]="punctPornireGlob"
     [environment]="mediuGlob"
     quality-profile="low"
+    [constraints]="constrangeriGlob"
     [padding]="padding()"
     [class.ascunsa]="vedere() === '2d'"
     popup-disabled
@@ -232,6 +233,7 @@
       class="straturi"
       [stare]="straturi()"
       [areCheie]="areCheie"
+      [peGlob]="vedere() === '3d'"
       (schimba)="straturi.set($event)"
       (inchide)="inchidePanouStraturi()"
     />

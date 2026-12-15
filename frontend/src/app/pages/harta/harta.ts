@@ -72,6 +72,10 @@ const LATIME_CARD = 260;
 const DURATA_ZBOR_MS = 1100;
 const CHEIE_STRATURI = 'pua.straturi';
 const DURATA_MESAJ_MS = 5000;
+// rotita pe glob: scara se dubleaza / injumatateste la deltaY = 100 (cam un clic de rotita)
+const PAS_ROTITA = 2;
+const DURATA_ROTITA_MS = 200;
+const SCARA_GLOB = { min: 1500, max: 120_000_000 };
 
 const LEGENDA: readonly { cheie: StratComutabil; text: string }[] = [
   { cheie: 'judete', text: 'Județ văzut' },
@@ -262,6 +266,48 @@ export class Harta {
         }
       }),
     );
+    // SceneView face zoom-ul la rotita cu inertie si pare lent; aici merge direct, ca in 2D
+    if ('camera' in view) {
+      this.urmariri.push(
+        view.on('mouse-wheel', (e) => {
+          e.stopPropagation();
+          e.native.preventDefault();
+          this.zoomRotitaGlob(element as ArcgisScene, e);
+        }),
+      );
+    }
+  }
+
+  private tintaRotita: { scara: number; centru: Point; cand: number } | null = null;
+
+  private zoomRotitaGlob(glob: ArcgisScene, e: { x: number; y: number; deltaY: number }): void {
+    const view = glob.view;
+    const acum = performance.now();
+    // evenimentele rapide se aduna pe tinta anterioara, nu pe pozitia din mijlocul animatiei
+    const tinta =
+      this.tintaRotita && acum - this.tintaRotita.cand < DURATA_ROTITA_MS + 50
+        ? this.tintaRotita
+        : { scara: view.scale, centru: view.center.clone() };
+    const scara = Math.min(
+      SCARA_GLOB.max,
+      Math.max(SCARA_GLOB.min, tinta.scara * PAS_ROTITA ** (e.deltaY / 100)),
+    );
+    const factor = scara / tinta.scara;
+    const sub = view.toMap({ x: e.x, y: e.y });
+    const lon0 = tinta.centru.longitude ?? 0;
+    const lat0 = tinta.centru.latitude ?? 0;
+    // punctul de sub cursor ramane pe loc
+    const centru =
+      sub?.longitude != null && sub.latitude != null
+        ? new Point({
+            longitude: sub.longitude + (lon0 - sub.longitude) * factor,
+            latitude: Math.max(-85, Math.min(85, sub.latitude + (lat0 - sub.latitude) * factor)),
+          })
+        : tinta.centru;
+    this.tintaRotita = { scara, centru, cand: acum };
+    void view
+      .goTo({ center: centru, scale: scara }, { duration: DURATA_ROTITA_MS, easing: 'ease-out' })
+      .catch(() => undefined);
   }
 
   protected async comutaVedere(): Promise<void> {

@@ -240,6 +240,9 @@ export class Harta {
     });
     inject(DestroyRef).onDestroy(() => {
       this.urmariri.forEach((u) => u.remove());
+      if (this.cadruRotita !== null) {
+        cancelAnimationFrame(this.cadruRotita);
+      }
       this.opresteAlunecarea();
       if (this.cronometruMesaj) {
         clearTimeout(this.cronometruMesaj);
@@ -272,13 +275,32 @@ export class Harta {
         view.on('mouse-wheel', (e) => {
           e.stopPropagation();
           e.native.preventDefault();
-          this.zoomRotitaGlob(element as ArcgisScene, e);
+          this.adunaRotita(element as ArcgisScene, e);
         }),
       );
     }
   }
 
   private tintaRotita: { scara: number; centru: Point; cand: number } | null = null;
+  private rotitaAdunata: { x: number; y: number; deltaY: number } | null = null;
+  private cadruRotita: number | null = null;
+
+  // un mouse trimite zeci de evenimente pe secunda: se aduna si se aplica o data pe cadru
+  private adunaRotita(glob: ArcgisScene, e: { x: number; y: number; deltaY: number }): void {
+    const r = this.rotitaAdunata;
+    this.rotitaAdunata = { x: e.x, y: e.y, deltaY: (r?.deltaY ?? 0) + e.deltaY };
+    if (this.cadruRotita !== null) {
+      return;
+    }
+    this.cadruRotita = requestAnimationFrame(() => {
+      this.cadruRotita = null;
+      const adunat = this.rotitaAdunata;
+      this.rotitaAdunata = null;
+      if (adunat && adunat.deltaY !== 0) {
+        this.zoomRotitaGlob(glob, adunat);
+      }
+    });
+  }
 
   private zoomRotitaGlob(glob: ArcgisScene, e: { x: number; y: number; deltaY: number }): void {
     const view = glob.view;

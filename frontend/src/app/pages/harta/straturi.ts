@@ -10,6 +10,7 @@ import UniqueValueRenderer from '@arcgis/core/renderers/UniqueValueRenderer';
 import SimpleFillSymbol from '@arcgis/core/symbols/SimpleFillSymbol';
 import SimpleLineSymbol from '@arcgis/core/symbols/SimpleLineSymbol';
 import SimpleMarkerSymbol from '@arcgis/core/symbols/SimpleMarkerSymbol';
+import { environment } from '../../../environments/environment';
 import { Dorinta, Loc } from '../../date/modele';
 import { CULORI } from './culori';
 import { FelFundal } from './optiuni-straturi';
@@ -70,7 +71,26 @@ export function stratTari(): GeoJSONLayer {
   });
 }
 
-export function stratJudete(): GeoJSONLayer {
+// Feature Service-ul cu județele (hosted feature layer în ArcGIS Online, privat):
+// se citește cu cheia API din environment.local.ts, care are acces doar la acest element.
+export const URL_FEATURE_SERVICE_JUDETE =
+  'https://services8.arcgis.com/UHntbLzYIvSTPPHn/arcgis/rest/services/PeUndeAmFost_-_Judete_Romania/FeatureServer/0';
+
+// Cu cheie: județele vin din Feature Service. Fără cheie: din copia locală (public/date),
+// ca aplicația să meargă și fără cont ArcGIS. Ambele au câmpurile cod_iso și nume.
+export function stratJudete(): FeatureLayer | GeoJSONLayer {
+  if (environment.cheieArcgis.trim() !== '') {
+    return new FeatureLayer({
+      url: URL_FEATURE_SERVICE_JUDETE,
+      title: 'Județe',
+      copyright: 'geoBoundaries',
+      outFields: ['cod_iso', 'nume', 'regiune'],
+      popupEnabled: false,
+      // serviciul publicat are limite de scară implicite; județele trebuie să se vadă la orice zoom
+      minScale: 0,
+      maxScale: 0,
+    });
+  }
   return new GeoJSONLayer({
     url: '/date/judete.geojson',
     title: 'Județe',

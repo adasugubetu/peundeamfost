@@ -18,7 +18,7 @@ npm install
 npm start          # ng serve -> http://localhost:4200
 ```
 
-Backend-ul Flask (vezi `../backend/README.md`) ruleaza pe `http://localhost:5000`; CORS-ul lui
+Backend-ul Flask (vezi `../backend/README.md`) ruleaza pe `http://127.0.0.1:5000` (nu `localhost`: pe macOS, `localhost:5000` e prins de AirPlay Receiver și răspunde 403); CORS-ul lui
 accepta implicit `http://localhost:4200`.
 
 Alte comenzi:
@@ -37,7 +37,7 @@ src/
   styles.scss             stiluri globale + tokenii Calcite
   environments/
     environment.ts              productie: apiUrl = /api
-    environment.development.ts  ng serve: apiUrl = http://localhost:5000/api, folosesteMock = true
+    environment.development.ts  ng serve: apiUrl = http://127.0.0.1:5000/api, folosesteMock = false
   app/
     app.ts, app.html      shell-ul aplicatiei: bara de navigare + router-outlet
     app.routes.ts         rutele; fiecare pagina se incarca lazy
@@ -54,3 +54,13 @@ src/
 - Secretele (cheia API ArcGIS) nu intra in git.
 - `folosesteMock` din environment: serviciile intorc date de test pana cand endpoint-urile
   din backend sunt gata (vezi contractul API din documentatie, sectiunea 4.3).
+
+## Feature Service (M2 – resurse GIS)
+
+Stratul **Județe** se citește dintr-un *hosted feature layer* publicat în ArcGIS Online (contul `adasugubetu`):
+
+- serviciu: `https://services8.arcgis.com/UHntbLzYIvSTPPHn/arcgis/rest/services/PeUndeAmFost_-_Judete_Romania/FeatureServer/0`
+- date: `gis/date/feature_service/judete_romania.geojson` (42 de județe: `cod_iso`, `nume`, `regiune`; geoBoundaries ROU ADM1, simplificat)
+- acces: privat (fără token răspunde `499 Token Required`); capabilitate doar `Query`. Credențiala „API key” din contul ArcGIS are acces doar la acest element (aplicație publică, fără privilegii de cont).
+
+Cheia API stă doar în `src/environments/environment.local.ts` (ignorat de git), pornire cu `npm run start:local`. Fără cheie, harta folosește copia locală `public/date/judete.geojson` și fundalul OpenStreetMap.
